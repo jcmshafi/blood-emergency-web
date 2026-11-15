@@ -54,10 +54,10 @@ The `@/*` import alias resolves from this client repository's root.
 7. Route groups organize layouts; they do not authorize requests. Phase 2C adds
    route protection and authoritative server checks before private routes ship.
 
-Currently all application components are server components and no server-only
-runtime module or client entry point exists. The production build and source
-import review verify this initial boundary; auth and feature integration checks
-will extend verification as those modules are introduced.
+Phase 1B adds one client entry point, `components/shared/form-field.tsx`, for the
+Radix label wrapper. Its imports contain no server-only runtime modules. Layouts
+and other presentation components remain server-compatible. Auth and feature
+integration checks will extend verification as those modules are introduced.
 
 ## UI foundation
 
@@ -65,7 +65,8 @@ will extend verification as those modules are introduced.
 Tailwind 4, Radix primitives, and Lucide icons. Tailwind 4 uses a blank config path
 and the existing `app/globals.css` entry. `lib/utils.ts` combines `clsx` with
 `tailwind-merge` for class composition. The primitives and supporting packages
-are installed now; product theme tokens and actual shared components are Phase 1B.
+were installed in Phase 1A. Phase 1B implements the theme and shared presentation
+components; see [design-system.md](design-system.md) for their contracts and checks.
 
 Reference: [shadcn manual setup](https://ui.shadcn.com/docs/installation/manual)
 and [components.json](https://ui.shadcn.com/docs/components-json).
