@@ -54,10 +54,12 @@ The `@/*` import alias resolves from this client repository's root.
 7. Route groups organize layouts; they do not authorize requests. Phase 2C adds
    route protection and authoritative server checks before private routes ship.
 
-Phase 1B adds one client entry point, `components/shared/form-field.tsx`, for the
-Radix label wrapper. Its imports contain no server-only runtime modules. Layouts
-and other presentation components remain server-compatible. Auth and feature
-integration checks will extend verification as those modules are introduced.
+Phase 1B adds `components/shared/form-field.tsx` for the Radix label wrapper.
+Phase 1C adds client navigation islands for pathname detection and Radix/Zustand
+drawer behavior. Their imports contain no server-only runtime modules. Layouts,
+header/footer composition and other presentation components remain server-compatible.
+Auth and feature integration checks will extend verification as those modules
+are introduced. See [navigation.md](navigation.md) for state ownership and tests.
 
 ## UI foundation
 

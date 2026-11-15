@@ -1,7 +1,7 @@
 ﻿# Blood Donation & Emergency Assistance - Frontend
 
-Next.js App Router frontend for the existing blood-donation API. Phases 1A and 1B
-establish project structure, dependencies, and reusable UI components. Product pages, authentication,
+Next.js App Router frontend for the existing blood-donation API. Phases 1A–1C
+establish project structure, reusable UI, and responsive navigation. Product pages, authentication,
 and API workflows arrive in later phases. The home page remains the starter.
 
 ## Local development
@@ -36,6 +36,8 @@ See [architecture and component boundaries](docs/architecture.md) for folder
 ownership, server/client rules, UI setup, and the current phase boundary.
 See the [design system](docs/design-system.md) for component contracts, tokens,
 and responsive/keyboard verification commands.
+See [navigation](docs/navigation.md) for public/role menu contracts, drawer state,
+and production-browser checks.
 
 Installed foundations: Tailwind CSS, Radix/shadcn tooling dependencies, TanStack
 Query, Zustand, React Hook Form, Zod, Sonner, and Lucide. Installed dependencies
@@ -43,11 +45,11 @@ do not mean their feature integrations are already implemented.
 
 ## Manual commits
 
-Review and commit from this client repository. Suggested Phase 1B message:
+Review and commit from this client repository. Suggested Phase 1C message:
 
 ```text
-feat: add accessible design tokens and shared components
+feat: add responsive public and workspace navigation
 ```
 
 Backend changes and the parent OpenSpec task tracker are outside this frontend
-repository. Continue with Phase 1C only after reviewing this checkpoint.
+repository. Continue with Phase 1D only after reviewing this checkpoint.
