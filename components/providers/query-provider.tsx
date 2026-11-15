@@ -12,16 +12,36 @@ import {
   type ScopedHydration,
 } from "@/lib/query/client";
 import { identityKey, type QueryIdentity } from "@/lib/query/keys";
+import { sessionEndedEvent } from "@/lib/auth/session-client";
 
 function IdentityProvider({ children }: { children: ReactNode }) {
   const [client] = useState(createQueryClient);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    const end = () => {
+      setEnded(true);
+      void clearSessionCache(client);
+    };
+    window.addEventListener(sessionEndedEvent, end);
+    return () => window.removeEventListener(sessionEndedEvent, end);
+  }, [client]);
   useEffect(
     () => () => {
       void clearSessionCache(client);
     },
     [client],
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      {ended ? (
+        <p role="status" className="p-6">
+          Your session has ended. Returning to login…
+        </p>
+      ) : (
+        children
+      )}
+    </QueryClientProvider>
+  );
 }
 
 export function QueryProvider({

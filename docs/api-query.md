@@ -1,5 +1,9 @@
 # Phase 2A: API and Query foundation
 
+Phase 2B implements the same-origin session handlers and adds one-attempt 401
+recovery to `browserApi`; see [sessions.md](sessions.md). The original foundation
+contracts and verification record below describe the 2A checkpoint.
+
 ## Transport contract
 
 `lib/api/api.server.ts` is marked `server-only`. It validates `API_BASE_URL` on
