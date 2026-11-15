@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:api": "playwright test --config playwright.api.config.ts",
+    "check:api": "node scripts/check-api.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",

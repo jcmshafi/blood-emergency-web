@@ -4,6 +4,11 @@ Phase 1 is implemented through checkpoint 1D. See [recovery.md](recovery.md)
 for the final boundary decisions, loading conventions and phase exit evidence.
 The sections below retain the setup rationale and dependency audit.
 
+Phase 2A adds [API adapters and Query ownership](api-query.md). The root remains
+a Server Component and wraps children in a narrow Query provider. Server API and
+request-cache modules carry `server-only`; browser imports contain no environment
+configuration or secret-bearing modules.
+
 ## Phase 1A scope
 
 This commit establishes dependencies, folder ownership, and Server Component
