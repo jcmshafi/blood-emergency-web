@@ -9,8 +9,8 @@ home link. Only `PublicNavigation` and its responsive drawer need client state.
 
 The only live public destination in this phase is Home. Add entries to
 `publicNavigation` in `lib/navigation.ts` as actual routes ship; do not expose
-future login/about/request routes or filler links. The starter home content is
-still replaced in the public website phase.
+future login/about/request routes or filler links. Phase 1D replaces the starter
+with a product introduction; API-backed home discovery arrives in Phase 3.
 
 ## Role navigation primitive
 

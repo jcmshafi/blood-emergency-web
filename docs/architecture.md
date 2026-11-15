@@ -1,5 +1,9 @@
 # Frontend architecture
 
+Phase 1 is implemented through checkpoint 1D. See [recovery.md](recovery.md)
+for the final boundary decisions, loading conventions and phase exit evidence.
+The sections below retain the setup rationale and dependency audit.
+
 ## Phase 1A scope
 
 This commit establishes dependencies, folder ownership, and Server Component
