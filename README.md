@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Blood Donation & Emergency Assistance - Frontend
 
-## Getting Started
+Next.js App Router frontend for the existing blood-donation API. Phase 1A
+establishes project structure and dependencies. Product pages, authentication,
+and API workflows arrive in later phases. The home page remains the starter.
 
-First, run the development server:
+## Local development
 
-```bash
+Use Node.js 24 LTS and npm (this repository tracks package-lock.json).
+Run from this client directory:
+
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. No backend environment variables are required for
+Phase 1A. The existing Google-font setup requires network access during builds.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run these sequentially:
 
-## Learn More
+```sh
+npm run lint
+npm run typecheck
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+Type checking generates route types and runs TypeScript with strict enabled.
+Use npm start to serve the production build.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+See [architecture and component boundaries](docs/architecture.md) for folder
+ownership, server/client rules, UI setup, and the current phase boundary.
 
-## Deploy on Vercel
+Installed foundations: Tailwind CSS, Radix/shadcn tooling dependencies, TanStack
+Query, Zustand, React Hook Form, Zod, Sonner, and Lucide. Installed dependencies
+do not mean their feature integrations are already implemented.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Manual commits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Review and commit from this client repository. Suggested Phase 1A message:
+
+```text
+chore: configure frontend feature architecture and dependencies
+```
+
+Backend changes and the parent OpenSpec task tracker are outside this frontend
+repository. Continue with Phase 1B only after reviewing this checkpoint.
