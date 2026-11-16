@@ -61,7 +61,7 @@ cookies during Server Component rendering. A 403 is terminal, while a 401 with
 a refresh cookie can recover. Network/service errors propagate to normal error
 boundaries instead of silently signing the user out.
 
-Phase 2C role layouts should render `SessionRecovery` for nonauthenticated state
+Phase 2C role layouts render `SessionRecovery` for nonauthenticated state
 instead of private children. Pass the canonical local destination and set
 `expired` when the state is expired. The island makes one POST refresh and one
 full navigation. A recovery refresh sets a 30-second HTTP-only `sessionRecovery`
@@ -72,11 +72,12 @@ regardless of the marker. Login/register remove it.
 `safeReturnUrl` accepts only local public/workspace/payment paths, preserves
 their query strings and excludes authentication/API paths, external origins,
 encoded path tricks and control characters. This is redirect safety, not role
-authorization. Phase 2C must still enforce roles at each protected boundary.
+authorization. Server-side role guards enforce the verified role at each
+protected workspace boundary.
 
-The recovery island and server resolver are implemented/tested primitives here;
-they are mounted in protected role layouts in 2C. The `/login` destination and
-forms arrive in 2D. They are not advertised in the current public menu.
+The recovery island and server resolver are mounted in protected role layouts.
+The `/login` destination and forms arrive in 2D. They are not advertised in the
+current public menu.
 
 ## Verification
 

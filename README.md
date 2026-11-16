@@ -2,8 +2,8 @@
 
 Next.js App Router frontend for the existing blood-donation API. Phase 1
 establishes project structure, reusable UI, responsive navigation and recovery.
-Phases 2A–2B add validated API adapters, identity-scoped Query infrastructure,
-secure session handlers and bounded refresh recovery.
+Phases 2A–2C add validated API adapters, identity-scoped Query infrastructure,
+secure session handlers, bounded refresh recovery, and verified role workspaces.
 The home page contains a product introduction. Authentication and feature API
 workflows arrive in later phases.
 
@@ -50,6 +50,8 @@ See [API and Query foundation](docs/api-query.md) for server configuration,
 response contracts, retry/cache ownership and the real-backend smoke check.
 See [session lifecycle](docs/sessions.md) for APP_ORIGIN, cookie handling,
 refresh/logout behavior and session integration tests.
+See [role access](docs/role-access.md) for Proxy checks, server verification,
+workspace authorization and role navigation.
 
 Installed foundations: Tailwind CSS, Radix/shadcn tooling dependencies, TanStack
 Query, Zustand, React Hook Form, Zod, Sonner, and Lucide. Installed dependencies
@@ -57,11 +59,11 @@ do not mean their feature integrations are already implemented.
 
 ## Manual commits
 
-Review and commit from this client repository. Suggested Phase 2B message:
+Review and commit from this client repository. Suggested Phase 2C message:
 
 ```text
-feat: add secure session handlers and refresh recovery
+feat: add role guards and role-based sidebar
 ```
 
 Backend changes and the parent OpenSpec task tracker are outside this frontend
-repository. Continue with Phase 2C only after reviewing this checkpoint.
+repository. Continue with Phase 2D only after reviewing this checkpoint.

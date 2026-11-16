@@ -156,3 +156,58 @@ test("logout clears local cookies even when upstream fails", async ({
   expect(cookies).toHaveLength(3);
   for (const cookie of cookies) expect(cookie.value).toContain("Max-Age=0");
 });
+
+test("proxy requires a session and workspace layouts authorize the verified role", async ({
+  request,
+  page,
+}) => {
+  for (const [path, cookie, destination] of [
+    ["/admin", undefined, "/login?returnTo=%2Fadmin"],
+    [
+      "/donor/history?page=2",
+      "refreshToken=fixture-refresh",
+      "/session/recovery?returnTo=%2Fdonor%2Fhistory%3Fpage%3D2",
+    ],
+    ["/recipient", "accessToken=fixture-access", "/donor"],
+    ["/donor", "accessToken=admin-access", "/admin"],
+  ] as const) {
+    const response = await request.get(path, {
+      maxRedirects: 0,
+      headers: cookie ? { Cookie: cookie } : undefined,
+    });
+    expect(response.status(), path).toBe(307);
+    const location = new URL(response.headers().location, origin);
+    expect(location.pathname + location.search).toBe(destination);
+    expect(await response.text()).not.toMatch(/fixture-admin|fixture-donor/);
+  }
+  for (const [path, cookie, expectedRole] of [
+    ["/admin", "accessToken=admin-access", "Admin"],
+    ["/donor", "accessToken=fixture-access", "Donor"],
+    ["/recipient", "accessToken=recipient-access", "Recipient"],
+  ] as const) {
+    await page.context().clearCookies();
+    await page
+      .context()
+      .addCookies([
+        { name: "accessToken", value: cookie.split("=")[1], url: origin },
+      ]);
+    await page.goto(path);
+    await expect(page.getByText(`${expectedRole} workspace`, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Welcome, Fixture" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("navigation", { name: `${expectedRole} navigation` }),
+    ).toBeVisible();
+    await expect(page.getByText("Verified account")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("never-expose");
+    await expect(page.locator("body")).not.toContainText("private");
+  }
+  const blocked = await request.get("/admin", {
+    headers: { Cookie: "accessToken=fixture-blocked" },
+  });
+  expect(blocked.status()).toBe(200);
+  expect(await blocked.text()).toContain(
+    "Your account cannot open this workspace",
+  );
+});

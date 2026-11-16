@@ -1,14 +1,5 @@
 import http from "node:http";
 const calls = [];
-const user = {
-  id: "fixture-user",
-  name: "Fixture",
-  email: "fixture@example.com",
-  role: "DONOR",
-  status: "ACTIVE",
-  password: "never-expose",
-  donorProfile: { private: true },
-};
 http
   .createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
@@ -31,7 +22,13 @@ http
     if (req.url === "/api/v1/auth/logout") return send(null, 503);
     if (req.url === "/api/v1/auth/login" || req.url === "/api/v1/auth/register")
       return send({
-        user,
+        user: {
+          id: "fixture-donor",
+          name: "Fixture",
+          email: "fixture@example.com",
+          role: "DONOR",
+          status: "ACTIVE",
+        },
         accessToken: "fixture-access",
         refreshToken: "fixture-refresh",
       });
@@ -42,10 +39,26 @@ http
         refreshToken: "fixture-refresh",
       });
     }
-    if (req.url === "/api/v1/users/me")
-      return req.headers.authorization === "Bearer fixture-access"
-        ? send(user)
-        : send(null, 401);
+    if (req.url === "/api/v1/users/me") {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (token === "fixture-blocked") return send(null, 403);
+      const roles = {
+        "fixture-access": "DONOR",
+        "admin-access": "ADMIN",
+        "recipient-access": "RECIPIENT",
+      };
+      const role = roles[token];
+      if (!role) return send(null, 401);
+      return send({
+        id: `fixture-${role.toLowerCase()}`,
+        name: "Fixture",
+        email: "fixture@example.com",
+        role,
+        status: "ACTIVE",
+        password: "never-expose",
+        donorProfile: { private: true },
+      });
+    }
     send(null, 404);
   })
   .listen(13035, "127.0.0.1");

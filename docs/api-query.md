@@ -11,9 +11,10 @@ use, adds an explicitly supplied bearer token, and calls Express directly.
 Missing or malformed configuration fails locally without echoing the value.
 No environment access or session cookie reading happens in the browser adapter.
 `browserApi` accepts a local path and targets `/api` on the frontend origin.
-Phase 2B adds the explicit same-origin handlers and cookie lifecycle; this phase
-does not publish a proxy or login endpoint. Do not accept arbitrary user URLs as
-adapter paths. Construct search parameters with `URLSearchParams`.
+Phase 2B adds the explicit same-origin handlers and cookie lifecycle. Phase 2C
+adds the protected workspace proxy and server-side role checks. Do not accept
+arbitrary user URLs as adapter paths. Construct search parameters with
+`URLSearchParams`.
 
 Both adapters require a Zod response schema and return the validated
 `{ success: true, message, data }` envelope. `listSchema(itemSchema)` validates

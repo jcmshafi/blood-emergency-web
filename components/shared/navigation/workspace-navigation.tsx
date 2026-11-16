@@ -5,6 +5,7 @@ import {
   roleNavigation,
   type WorkspaceRole,
 } from "@/lib/navigation";
+import { usePathname } from "next/navigation";
 import { ResponsiveNavigation } from "./responsive-navigation";
 
 /** Presentation only: the protected server layout must verify role and route access. */
@@ -14,9 +15,10 @@ export function WorkspaceNavigation({
   enabledPaths,
 }: {
   role: WorkspaceRole;
-  currentPath: string;
+  currentPath?: string;
   enabledPaths: readonly string[];
 }) {
+  const pathname = usePathname();
   const items = roleNavigation[role].filter((item) =>
     enabledPaths.includes(item.href),
   );
@@ -26,7 +28,7 @@ export function WorkspaceNavigation({
       key={role}
       label={`${roleLabels[role]} navigation`}
       items={items}
-      currentPath={currentPath}
+      currentPath={currentPath ?? pathname ?? `/${role.toLowerCase()}`}
       variant="sidebar"
     />
   );

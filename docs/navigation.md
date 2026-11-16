@@ -19,10 +19,11 @@ with a product introduction; API-backed home discovery arrives in Phase 3.
 implemented destinations. Overview links match exactly; nested route sections
 match at a slash boundary, avoiding collisions such as `/history-other`.
 
-The component is intentionally not mounted in the workspace layout yet: no
-authenticated workspace pages exist. Phase 2C will connect server-verified role
-data and route guards. Menu filtering is presentation, never authorization, and
-there is no role selector or fabricated session in the product.
+The workspace shell mounts this navigation using the role verified by the
+server-side current-user resolver. The proxy performs an optimistic cookie
+check, while server guards authorize every workspace render. Menu filtering is
+presentation, never authorization, and there is no role selector or fabricated
+session in the product.
 
 ## Drawer and state behavior
 
