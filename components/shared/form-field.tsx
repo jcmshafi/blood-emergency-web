@@ -39,7 +39,9 @@ export function FormField({
       >
         {label}
         {required && (
-          <span className="ml-1 text-muted-foreground">(required)</span>
+          <span aria-hidden="true" className="ml-1 text-muted-foreground">
+            (required)
+          </span>
         )}
       </Label.Root>
       {hint && (

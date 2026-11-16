@@ -76,13 +76,19 @@ authorization. Server-side role guards enforce the verified role at each
 protected workspace boundary.
 
 The recovery island and server resolver are mounted in protected role layouts.
-The `/login` destination and forms arrive in 2D. They are not advertised in the
-current public menu.
+The `/login` and `/register` screens use React Hook Form and Zod, submit only
+through the same-origin handlers, normalize backend field errors, and redirect
+to a safe local destination or the verified user's role overview. Registration
+allows only DONOR and RECIPIENT; administrator accounts are provisioned
+separately. The one-click demo actions arrive in Phase 2E.
 
 ## Verification
 
 Run lint, typecheck and build, then `npm run test:api`, `npm run test:ui`, and
-`npm run test:session`. Session tests start a test-only upstream on port 13035
+`npm run test:session`. The auth-page tests in the session suite use a
+test-only upstream to exercise successful donor/recipient registration,
+duplicate email, invalid credentials, safe redirects, and admin-registration
+rejection. Session tests start that upstream on port 13035
 and the actual production Next server on 3101. They exercise cookie flags,
 safe response projection, origin rejection before forwarding, payload limits,
 field filtering, failed refresh and upstream logout outage. The server resolver

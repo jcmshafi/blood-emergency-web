@@ -43,8 +43,8 @@ returns the visitor to login. An account whose role does not match the requested
 workspace is redirected to its own overview. A blocked account receives an
 accessible explanatory message before any private page content.
 
-The `/login` destination is added in Phase 2D. The proxy and session errors may
-redirect there now, but that page is not part of the Phase 2C route inventory.
+The `/login` and `/register` destinations are implemented in Phase 2D. Their
+forms use the same server-managed session handlers as the protected workspaces.
 
 ## Verification
 
