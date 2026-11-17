@@ -89,8 +89,9 @@ Express API and frontend with matching `API_BASE_URL` and `APP_ORIGIN`, then
 run `DEMO_CHECK_ORIGIN=http://localhost:3000 npm run check:demo-logins` (in
 PowerShell, set `$env:DEMO_CHECK_ORIGIN` first). The script posts each role to
 the frontend handler, verifies the safe response role and HTTP-only session
-cookies, and never prints credentials or tokens. It checks the live configured
-accounts; it does not provision or reset them. Seed definitions alone do not
+cookies, then requests that role's protected workspace with those cookies. It
+never prints credentials or tokens. It checks the live configured accounts; it
+does not provision or reset them. Seed definitions alone do not
 prove that an existing database still has those passwords.
 
 The recovery island and server resolver are mounted in protected role layouts.
