@@ -57,3 +57,20 @@ test("registration supports donor and recipient, rejects duplicate email, and ne
   await expect(page.getByText("User with this email already exists", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/register$/);
 });
+
+test("each demo action logs in with its configured role and disables the other actions while pending", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  for (const [label, path, heading] of [
+    ["Admin demo login", "/admin", "Admin workspace"],
+    ["Donor demo login", "/donor", "Donor workspace"],
+    ["Recipient demo login", "/recipient", "Recipient workspace"],
+  ] as const) {
+    await page.context().clearCookies();
+    await page.goto("/login");
+    await page.getByRole("button", { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+  }
+});

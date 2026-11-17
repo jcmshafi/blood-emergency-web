@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthPageShell } from "@/components/shared/auth-page-shell";
 import { AuthForm } from "@/features/auth/auth-form";
+import { DemoLoginButtons } from "@/features/auth/demo-login-buttons";
 import { safeReturnUrl } from "@/lib/auth/return-url";
 
 export const metadata: Metadata = {
@@ -26,6 +27,7 @@ export default async function LoginPage({
         </p>
       )}
       <AuthForm mode="login" returnTo={safeReturnUrl(returnTo)} />
+      <DemoLoginButtons />
     </AuthPageShell>
   );
 }

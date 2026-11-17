@@ -16,6 +16,21 @@ const tokensSchema = z.object({
   refreshToken: z.string().min(1),
 });
 const loginResultSchema = tokensSchema.extend({ user: currentUserSchema });
+const demoRoleSchema = z.object({ role: z.enum(["ADMIN", "DONOR", "RECIPIENT"]) });
+const demoCredentials = {
+  ADMIN: {
+    email: process.env.DEMO_ADMIN_EMAIL || "admin@bloodemergency.org",
+    password: process.env.DEMO_ADMIN_PASSWORD || "Admin@123456",
+  },
+  DONOR: {
+    email: process.env.DEMO_DONOR_EMAIL || "donor@bloodemergency.org",
+    password: process.env.DEMO_DONOR_PASSWORD || "Donor@123456",
+  },
+  RECIPIENT: {
+    email: process.env.DEMO_RECIPIENT_EMAIL || "recipient@bloodemergency.org",
+    password: process.env.DEMO_RECIPIENT_PASSWORD || "Recipient@123456",
+  },
+} as const;
 const cookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -144,6 +159,23 @@ export async function authenticate(
       ),
       result.data,
     );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function authenticateDemo(request: NextRequest) {
+  try {
+    requireOrigin(request);
+    const { role } = await body(request, demoRoleSchema);
+    const { email, password } = demoCredentials[role];
+    const result = await serverApi("/auth/login", loginResultSchema, {
+      method: "POST",
+      body: { email, password },
+    });
+    if (result.data.user.role !== role)
+      throw new ApiError("The configured demo account has the wrong role.", 503);
+    return setTokens(clearCookies(success(result.data.user)), result.data);
   } catch (error) {
     return failure(error);
   }

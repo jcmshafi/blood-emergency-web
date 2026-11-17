@@ -75,6 +75,15 @@ encoded path tricks and control characters. This is redirect safety, not role
 authorization. Server-side role guards enforce the verified role at each
 protected workspace boundary.
 
+The demo-login handler is `/api/auth/demo` on the Next.js frontend; it is not
+an Express endpoint. It reads `DEMO_ADMIN_EMAIL`/`DEMO_ADMIN_PASSWORD`,
+`DEMO_DONOR_EMAIL`/`DEMO_DONOR_PASSWORD`, and
+`DEMO_RECIPIENT_EMAIL`/`DEMO_RECIPIENT_PASSWORD` on the server, then calls the
+existing Express `POST /api/v1/auth/login`. When an override is unset, local
+development uses the three seeded credentials documented by the backend. Set
+overrides in the frontend server environment when the actual demo database
+uses different credentials. These values never enter browser code.
+
 The recovery island and server resolver are mounted in protected role layouts.
 The `/login` and `/register` screens use React Hook Form and Zod, submit only
 through the same-origin handlers, normalize backend field errors, and redirect

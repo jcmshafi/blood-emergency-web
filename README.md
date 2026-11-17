@@ -2,10 +2,10 @@
 
 Next.js App Router frontend for the existing blood-donation API. Phase 1
 establishes project structure, reusable UI, responsive navigation and recovery.
-Phases 2A–2C add validated API adapters, identity-scoped Query infrastructure,
-secure session handlers, bounded refresh recovery, and verified role workspaces.
-The home page contains a product introduction. Authentication and feature API
-workflows arrive in later phases.
+Phases 2A–2E add validated API adapters, identity-scoped Query infrastructure,
+secure session handlers, bounded refresh recovery, verified role workspaces,
+login/registration, and server-mediated demo logins. The home page contains a
+product introduction; later phases add the feature API workflows.
 
 ## Local development
 
@@ -17,8 +17,12 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. No backend environment variables are required for
-Phase 1. The existing Google-font setup requires network access during builds.
+Open http://localhost:3000. Set `API_BASE_URL` to the Express `/api/v1` base
+and `APP_ORIGIN` to the exact frontend origin for authentication. Demo login
+uses the backend seed credentials by default; set the server-only `DEMO_*`
+overrides described in [session lifecycle](docs/sessions.md) when the target
+database differs. The existing Google-font setup requires network access
+during builds.
 
 ## Checks
 

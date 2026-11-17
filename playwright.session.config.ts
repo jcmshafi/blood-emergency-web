@@ -16,6 +16,12 @@ export default defineConfig({
       env: {
         API_BASE_URL: "http://127.0.0.1:13035/api/v1",
         APP_ORIGIN: "http://localhost:3101",
+        DEMO_ADMIN_EMAIL: "",
+        DEMO_ADMIN_PASSWORD: "",
+        DEMO_DONOR_EMAIL: "",
+        DEMO_DONOR_PASSWORD: "",
+        DEMO_RECIPIENT_EMAIL: "",
+        DEMO_RECIPIENT_PASSWORD: "",
       },
     },
   ],

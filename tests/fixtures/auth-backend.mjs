@@ -25,17 +25,34 @@ http
     if (req.url === "/api/v1/auth/login") {
       if (body.email === "wrong@example.com")
         return send({ message: "Invalid email or password", errors: [] }, 401);
+      const demoRoles = {
+        "admin@bloodemergency.org": "ADMIN",
+        "donor@bloodemergency.org": "DONOR",
+        "recipient@bloodemergency.org": "RECIPIENT",
+        "demo-admin@example.test": "ADMIN",
+        "demo-donor@example.test": "DONOR",
+        "demo-recipient@example.test": "RECIPIENT",
+      };
+      const role = demoRoles[body.email] || "DONOR";
+      const demoPasswords = {
+        "admin@bloodemergency.org": "Admin@123456",
+        "donor@bloodemergency.org": "Donor@123456",
+        "recipient@bloodemergency.org": "Recipient@123456",
+      };
+      if (demoPasswords[body.email] && body.password !== demoPasswords[body.email])
+        return send({ message: "Invalid email or password", errors: [] }, 401);
+      const accessToken = role === "ADMIN" ? "admin-access" : role === "RECIPIENT" ? "recipient-access" : "fixture-access";
       authenticatedName = "Fixture";
-      authenticatedRole = "DONOR";
+      authenticatedRole = role;
       return send({
         user: {
-          id: "fixture-donor",
+          id: `fixture-${role.toLowerCase()}`,
           name: "Fixture",
           email: body.email,
-          role: "DONOR",
+          role,
           status: "ACTIVE",
         },
-        accessToken: "fixture-access",
+        accessToken,
         refreshToken: "fixture-refresh",
       });
     }
@@ -58,10 +75,10 @@ http
       });
     }
     if (req.url === "/api/v1/auth/refresh-token") {
-      if (body.refreshToken !== "fixture-refresh") return send(null, 401);
+      if (!body.refreshToken?.endsWith("-refresh")) return send(null, 401);
       return send({
-        accessToken: "fixture-access",
-        refreshToken: "fixture-refresh",
+        accessToken: body.refreshToken.replace("-refresh", "-access"),
+        refreshToken: body.refreshToken,
       });
     }
     if (req.url === "/api/v1/users/me") {
