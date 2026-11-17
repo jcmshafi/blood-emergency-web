@@ -84,6 +84,15 @@ development uses the three seeded credentials documented by the backend. Set
 overrides in the frontend server environment when the actual demo database
 uses different credentials. These values never enter browser code.
 
+To check all three buttons against the running development backend, start the
+Express API and frontend with matching `API_BASE_URL` and `APP_ORIGIN`, then
+run `DEMO_CHECK_ORIGIN=http://localhost:3000 npm run check:demo-logins` (in
+PowerShell, set `$env:DEMO_CHECK_ORIGIN` first). The script posts each role to
+the frontend handler, verifies the safe response role and HTTP-only session
+cookies, and never prints credentials or tokens. It checks the live configured
+accounts; it does not provision or reset them. Seed definitions alone do not
+prove that an existing database still has those passwords.
+
 The recovery island and server resolver are mounted in protected role layouts.
 The `/login` and `/register` screens use React Hook Form and Zod, submit only
 through the same-origin handlers, normalize backend field errors, and redirect

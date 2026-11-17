@@ -54,6 +54,8 @@ See [API and Query foundation](docs/api-query.md) for server configuration,
 response contracts, retry/cache ownership and the real-backend smoke check.
 See [session lifecycle](docs/sessions.md) for APP_ORIGIN, cookie handling,
 refresh/logout behavior and session integration tests.
+Use `npm run check:demo-logins` against a running development stack to verify
+the three demo accounts and HTTP-only session cookies.
 See [role access](docs/role-access.md) for Proxy checks, server verification,
 workspace authorization and role navigation.
 

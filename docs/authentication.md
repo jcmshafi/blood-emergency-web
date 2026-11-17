@@ -20,6 +20,13 @@ failure, pending submissions disable the submit button, and a successful
 session uses a full navigation to a safe return target or the user's verified
 role overview.
 
+Demo actions call the frontend's `/api/auth/demo` route, which reads the optional
+server-side `DEMO_*` overrides (or the documented seed credentials), then uses
+the existing Express `POST /api/v1/auth/login`. Verify the live development
+accounts with `DEMO_CHECK_ORIGIN=http://localhost:3000 npm run check:demo-logins`.
+The checker reports each role and cookie result without printing credentials or
+tokens. It does not claim that the seeded accounts are deployed.
+
 `npm run test:session` exercises the form flows using a test-only HTTP backend:
 successful donor and recipient registration, an invalid login, duplicate
 email, role selection restrictions, and return navigation. The server handler

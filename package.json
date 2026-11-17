@@ -12,7 +12,8 @@
     "test:api": "playwright test --config playwright.api.config.ts",
     "check:api": "node scripts/check-api.mjs",
     "test:session": "playwright test --config playwright.session.config.ts",
-    "check:session": "node scripts/check-session.mjs"
+    "check:session": "node scripts/check-session.mjs",
+    "check:demo-logins": "node scripts/check-demo-logins.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.6",
