@@ -12,6 +12,12 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer navigation">
           <Link
+            href="/about"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary hover:bg-accent"
+          >
+            About
+          </Link>
+          <Link
             href="/"
             className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary hover:bg-accent"
           >

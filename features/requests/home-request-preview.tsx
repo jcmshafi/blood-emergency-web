@@ -15,12 +15,12 @@ export async function HomeRequestPreview() {
     );
   } catch {
     // A document reload retries the streamed server fetch even when already on this URL.
-    // eslint-disable-next-line @next/next/no-html-link-for-pages
     return (
       <EmptyState
         title="Requests are temporarily unavailable"
         description="We couldn't load the latest requests. Please try again shortly. You can still sign in to your workspace."
         action={
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
           <a href="/" className={buttonVariants({ variant: "outline" })}>
             Try again
           </a>
