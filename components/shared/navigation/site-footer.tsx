@@ -10,7 +10,13 @@ export function SiteFooter() {
             Connecting donors and recipients through community support.
           </p>
         </div>
-        <nav aria-label="Footer navigation">
+        <nav aria-label="Footer navigation" className="flex flex-wrap gap-1">
+          <Link
+            href="/how-it-works"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary hover:bg-accent"
+          >
+            How it works
+          </Link>
           <Link
             href="/about"
             className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary hover:bg-accent"

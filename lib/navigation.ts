@@ -10,6 +10,7 @@ export type WorkspaceRole = "ADMIN" | "DONOR" | "RECIPIENT";
 export const publicNavigation: readonly NavigationItem[] = [
   { href: "/", label: "Home", exact: true },
   { href: "/about", label: "About", exact: true },
+  { href: "/how-it-works", label: "How it works", exact: true },
 ];
 
 export const roleNavigation: Record<WorkspaceRole, readonly NavigationItem[]> =
