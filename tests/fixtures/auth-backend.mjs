@@ -1,5 +1,6 @@
 import http from "node:http";
 const calls = [];
+let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
 http
@@ -7,6 +8,26 @@ http
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
+    if (req.url?.startsWith("/__home-mode/")) {
+      homeMode = req.url.split("/").at(-1);
+      return res.end("{}");
+    }
+    if (req.url?.startsWith("/api/v1/blood-requests?")) {
+      if (homeMode === "error") {
+        res.statusCode = 503;
+        return res.end(JSON.stringify({ success: false, message: "Unavailable" }));
+      }
+      const result = homeMode === "empty" ? [] : [{
+        id: "550e8400-e29b-41d4-a716-446655440000", patientName: "Preview patient",
+        bloodGroup: "O_POSITIVE", unitsNeeded: 2, unitsFulfilled: 0,
+        hospitalName: "Preview hospital", hospitalAddress: "Dhaka",
+        urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z",
+        updatedAt: "2026-11-18T00:00:00.000Z",
+      }];
+      return res.end(JSON.stringify({ success: true, message: "OK", data: {
+        result, meta: { page: 1, limit: 3, total: result.length, totalPages: result.length ? 1 : 0 },
+      } }));
+    }
     let text = "";
     for await (const chunk of req) text += chunk;
     const body = text ? JSON.parse(text) : {};
