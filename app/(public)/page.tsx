@@ -9,13 +9,24 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { TableSkeleton } from "@/components/shared/loading-skeletons";
+import { HomePreviewSkeleton } from "@/features/requests/home-preview-skeleton";
 import { HomeRequestPreview } from "@/features/requests/home-request-preview";
 
 export const metadata: Metadata = {
-  title: "Connect with blood donors | Blood Emergency",
+  metadataBase: new URL(process.env.APP_ORIGIN || "http://localhost:3000"),
+  title: "Connect with blood donors",
   description:
     "Find current blood requests and connect with donors. Join Blood Emergency to coordinate blood donation and hospital support.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    siteName: "Blood Emergency",
+    title: "Connect with blood donors | Blood Emergency",
+    description:
+      "Find current blood requests and connect with donors. Join Blood Emergency to coordinate blood donation and hospital support.",
+    url: "/",
+  },
 };
 
 export default function Home() {
@@ -125,7 +136,7 @@ export default function Home() {
           A preview of the latest requests seeking support. Sign in to your
           donor workspace to continue coordinating help.
         </p>
-        <Suspense fallback={<TableSkeleton rows={3} />}>
+        <Suspense fallback={<HomePreviewSkeleton />}>
           <HomeRequestPreview />
         </Suspense>
       </section>

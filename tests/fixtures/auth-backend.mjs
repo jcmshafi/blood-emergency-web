@@ -15,6 +15,7 @@ http
       return res.end("{}");
     }
     if (req.url?.startsWith("/api/v1/blood-requests?")) {
+      if (homeMode === "offline") return res.destroy();
       if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));
       if (homeMode === "error") {
         res.statusCode = 503;
