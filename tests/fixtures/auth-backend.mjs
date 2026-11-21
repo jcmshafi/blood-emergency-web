@@ -13,19 +13,27 @@ http
       return res.end("{}");
     }
     if (req.url?.startsWith("/api/v1/blood-requests?")) {
+      if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));
       if (homeMode === "error") {
         res.statusCode = 503;
         return res.end(JSON.stringify({ success: false, message: "Unavailable" }));
       }
-      const result = homeMode === "empty" ? [] : [{
+      let result = homeMode === "empty" ? [] : [{
         id: "550e8400-e29b-41d4-a716-446655440000", patientName: "Preview patient",
         bloodGroup: "O_POSITIVE", unitsNeeded: 2, unitsFulfilled: 0,
         hospitalName: "Preview hospital", hospitalAddress: "Dhaka",
         urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z",
         updatedAt: "2026-11-18T00:00:00.000Z",
       }];
+      const limit = Number(new URL(req.url, "http://fixture.test").searchParams.get("limit"));
+      if (limit === 10 && result.length) {
+        result = ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"].map((status, index) => ({
+          ...result[0], id: `550e8400-e29b-41d4-a716-44665544000${index}`,
+          patientName: `${status} patient`, status,
+        }));
+      }
       return res.end(JSON.stringify({ success: true, message: "OK", data: {
-        result, meta: { page: 1, limit: 3, total: result.length, totalPages: result.length ? 1 : 0 },
+        result, meta: { page: 1, limit, total: result.length, totalPages: result.length ? 1 : 0 },
       } }));
     }
     let text = "";

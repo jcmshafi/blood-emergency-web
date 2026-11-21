@@ -31,3 +31,4 @@ export const publicRequestSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 export const publicRequestListSchema = listSchema(publicRequestSchema);
+export type PublicRequest = z.infer<typeof publicRequestSchema>;

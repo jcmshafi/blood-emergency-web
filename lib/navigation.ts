@@ -9,6 +9,7 @@ export type WorkspaceRole = "ADMIN" | "DONOR" | "RECIPIENT";
 // Add public destinations only once the corresponding pages are functional.
 export const publicNavigation: readonly NavigationItem[] = [
   { href: "/", label: "Home", exact: true },
+  { href: "/requests", label: "Blood requests" },
   { href: "/about", label: "About", exact: true },
   { href: "/how-it-works", label: "How it works", exact: true },
 ];
