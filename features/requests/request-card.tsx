@@ -66,6 +66,12 @@ export function RequestCard({ request }: { request: PublicRequest }) {
           }).format(new Date(request.createdAt))}
         </time>
       </p>
+      <Link
+        href={`/requests/${request.id}`}
+        className={buttonVariants({ variant: "outline", className: "mb-3" })}
+      >
+        View request details
+      </Link>
       {request.status === "OPEN" ? (
         <Link
           href="/login?returnTo=%2Fdonor"

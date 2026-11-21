@@ -68,6 +68,23 @@ http
         result, meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       } }));
     }
+    if (req.url?.startsWith("/api/v1/blood-requests/")) {
+      const id = req.url.split("/").at(-1);
+      const index = [0, 1, 2, 3].find(value => id === `550e8400-e29b-41d4-a716-44665544000${value}`);
+      if (homeMode === "error" || index === undefined) {
+        res.statusCode = homeMode === "error" ? 503 : 404;
+        return res.end(JSON.stringify({ success: false, message: "Request unavailable" }));
+      }
+      const status = ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"][index];
+      return res.end(JSON.stringify({ success: true, message: "OK", data: {
+        id, patientName: `${status} patient`, bloodGroup: "O_POSITIVE",
+        unitsNeeded: 2, unitsFulfilled: 0, hospitalName: "Preview hospital",
+        hospitalAddress: "Dhaka", urgency: "URGENT", status,
+        createdAt: "2026-11-18T00:00:00.000Z", updatedAt: "2026-11-18T00:00:00.000Z",
+        contactNumber: "PRIVATE-CONTACT-SENTINEL", notes: "PRIVATE-NOTES-SENTINEL",
+        requester: { email: "PRIVATE-EMAIL-SENTINEL" }, assignments: ["PRIVATE-ASSIGNMENT-SENTINEL"],
+      } }));
+    }
     let text = "";
     for await (const chunk of req) text += chunk;
     const body = text ? JSON.parse(text) : {};
