@@ -9,9 +9,20 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "How It Works | Blood Emergency",
+  metadataBase: new URL(process.env.APP_ORIGIN || "http://localhost:3000"),
+  title: "How It Works",
   description:
     "Explore the donor and recipient journeys: create an account, share the right details and coordinate blood donation through your workspace.",
+  alternates: { canonical: "/how-it-works" },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    siteName: "Blood Emergency",
+    title: "How It Works | Blood Emergency",
+    description:
+      "Explore the donor and recipient journeys: create an account, share the right details and coordinate blood donation through your workspace.",
+    url: "/how-it-works",
+  },
 };
 
 const journeys = [

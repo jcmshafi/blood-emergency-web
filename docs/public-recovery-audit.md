@@ -106,3 +106,48 @@ Suggested commit: `fix: complete recovery and metadata for about`
 User manual test and commit: pending. Task 3.5 remains incomplete. Next audit:
 How It Works, then request listing and request detail, with one page per stop
 when fixes are needed.
+
+## How It Works (`/how-it-works`)
+
+The title now uses the root template once: `How It Works | Blood Emergency`.
+Canonical and Open Graph metadata identify `/how-it-works` under `APP_ORIGIN`.
+This route is statically generated, so configure that origin before building
+production and rebuild if it changes. Local fallback is `http://localhost:3000`.
+
+The static Server Component has no backend read, collection empty state, form,
+or `useSearchParams` island. API skeletons and additional URL Suspense are not
+applicable. It inherits the public loading fallback and rendering error boundary.
+FAQ disclosure uses native `details`/`summary`, and journey links use native
+anchors. Decorative SVGs and the root optimized fonts need no raster-image work.
+
+### Manual How It Works check
+
+Run the frontend normally with `npm run dev` in `client/`, then open
+`http://localhost:3000/how-it-works`.
+
+1. Confirm the exact browser title above. Inspect canonical and `og:url`: both
+   should use the configured frontend origin and `/how-it-works`. Description
+   and Open Graph title should describe this page.
+2. With the local backend stopped, reload. All instructions and FAQs should
+   remain usable. Restart the backend afterwards.
+3. Check 360, 768 and 1440px widths for overflow. Use Tab/Enter on the journey
+   links: they should navigate to `#recipients` and `#donors` respectively.
+4. Focus each FAQ summary; Enter should open its answer and Space should close
+   it. Check that both account links open registration and Sign in opens login.
+5. Confirm there are no hydration errors in the browser console.
+
+The focused production-browser test covers metadata, disconnected upstream,
+responsive overflow, journey anchors, keyboard FAQ disclosure, account link
+destinations, login navigation and hydration errors using controlled fixtures.
+No real accounts or requests are changed.
+
+Verification: lint, TypeScript, isolated production build, focused browser test
+and strict OpenSpec validation passed. The route remains statically generated.
+
+Changed files relative to `client/`: `app/(public)/how-it-works/page.tsx`,
+`tests/session/how-it-works.spec.ts`, and `docs/public-recovery-audit.md`.
+
+Suggested commit: `fix: complete recovery and metadata for how it works`
+
+User manual testing and commit: pending. Task 3.5 remains incomplete. Next audit:
+request listing, then request detail, stopping after each page requiring fixes.
