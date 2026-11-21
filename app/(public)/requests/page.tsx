@@ -21,9 +21,20 @@ import { buttonVariants } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Blood requests | Blood Emergency",
+  metadataBase: new URL(process.env.APP_ORIGIN || "http://localhost:3000"),
+  title: "Blood requests",
   description:
     "Browse recent blood requests, hospital information, blood groups and request status from the Blood Emergency community.",
+  alternates: { canonical: "/requests" },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    siteName: "Blood Emergency",
+    title: "Blood requests | Blood Emergency",
+    description:
+      "Browse recent blood requests, hospital information, blood groups and request status from the Blood Emergency community.",
+    url: "/requests",
+  },
 };
 
 export default async function RequestsPage({

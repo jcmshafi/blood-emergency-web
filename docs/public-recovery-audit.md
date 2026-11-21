@@ -151,3 +151,52 @@ Suggested commit: `fix: complete recovery and metadata for how it works`
 
 User manual testing and commit: pending. Task 3.5 remains incomplete. Next audit:
 request listing, then request detail, stopping after each page requiring fixes.
+
+## Request listing (`/requests`)
+
+The title uses the root template once: `Blood requests | Blood Emergency`.
+Canonical and Open Graph metadata use `APP_ORIGIN` and the base `/requests` URL.
+Filter/sort/pagination variants remain shareable through their actual URLs;
+canonical metadata consolidates those views under the discovery page.
+
+Route loading now shows labelled filter placeholders and six request-card
+skeletons using the same responsive columns as real cards. Decorative skeletons
+are hidden from assistive technology behind one loading announcement; the shared
+Skeleton supports reduced motion. The existing URL form Suspense boundary stays
+in place. Empty lists offer registration, unmatched filters offer View all
+requests, and the error boundary reloads the current URL to retry the server read.
+No raster images need optimization; icons and root optimized fonts remain.
+
+### Manual listing check
+
+Run the backend and frontend normally, then open
+`http://localhost:3000/requests?status=OPEN&sortOrder=asc`.
+
+1. Verify the exact title above, page description, and canonical/`og:url` pointing
+   to the configured frontend origin plus `/requests` without filter parameters.
+2. Reload with a slow connection: expect filter and card placeholders followed
+   by real results. Check 360, 768 and 1440px layouts for overflow.
+3. Stop only the local backend and reload the filtered URL. Expect Try again.
+   Restart it and retry: the URL, OPEN status and ascending sort must remain,
+   and real results should return.
+4. Search for a value absent from the data. Expect No matching requests; View
+   all requests should clear the URL filters and restore the list. Check the
+   no-requests registration action only in an already-empty disposable database.
+5. Confirm there are no hydration errors. No real records need to be changed.
+
+Focused tests cover slow/populated/empty/503/disconnected reads, retry with URL
+state preserved, metadata, unmatched-filter recovery and responsive overflow.
+Controlled failure checks use fixtures rather than modifying real data.
+
+Verification: lint, TypeScript, isolated production build and both focused
+listing browser tests passed. Expected server error logs were produced by the
+deliberate disconnected/503 cases, and retry assertions passed.
+
+Changed files relative to `client/`: `app/(public)/requests/page.tsx`,
+`app/(public)/requests/loading.tsx`, `tests/session/requests.spec.ts`,
+`tests/session/request-recovery.spec.ts`, and `docs/public-recovery-audit.md`.
+
+Suggested commit: `fix: complete recovery and metadata for request listing`
+
+User manual testing and commit: pending. Task 3.5 remains incomplete until the
+final public page audit: request detail.

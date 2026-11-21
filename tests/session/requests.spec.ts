@@ -5,7 +5,7 @@ test("request listing handles real-shaped statuses, loading, empty and failed re
   try {
     await mode("slow");
     await page.goto("/requests", { waitUntil: "commit" });
-    await expect(page.getByRole("status")).toContainText("Loading records");
+    await expect(page.getByRole("status", { name: "Loading blood requests" })).toBeVisible();
     await expect(page.getByText("Showing 1 to 4 of 4 requests.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(4);
     await expect(page.getByRole("link", { name: "Sign in as a donor" })).toHaveCount(1);
