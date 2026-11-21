@@ -60,3 +60,49 @@ Suggested commit: `fix: complete recovery and metadata for home`
 User manual test and commit: pending. Task 3.5 remains incomplete until the
 remaining pages are audited. Next page: About, then How It Works, request listing,
 and request detail, stopping after each page requiring fixes.
+
+## About page (`/about`)
+
+The title now renders as `About | Blood Emergency`. Canonical and Open Graph
+metadata identify `/about`, using the same `APP_ORIGIN` convention as home.
+About is statically generated: set `APP_ORIGIN` before the production build,
+and rebuild when changing the deployment origin. Local fallback is
+`http://localhost:3000`.
+
+This Server Component has no API read, collection, form or URL-reading client
+island. API-specific skeletons, empty states and Suspense are not applicable.
+It inherits the public navigation loading fallback and error boundary for
+unexpected rendering failures. Decorative SVG icons are hidden from assistive
+technology; fonts use the root `next/font` configuration. No raster image needs
+optimization. No new client boundary or backend dependency was introduced.
+
+### Manual About check
+
+With the normal frontend running, open `http://localhost:3000/about`:
+
+1. Check the exact browser title above. In the document head, canonical and
+   `og:url` should point to your configured origin plus `/about`; Open Graph
+   title and description should describe About, not the home page.
+2. Stop only the local backend and reload About. All About content should remain
+   visible. Restart the backend afterwards.
+3. Check 360, 768 and 1440px layouts for overflow. Tab to Join the community and
+   press Enter: registration should open. Sign in should target `/login`, and
+   See current requests should target the home request section.
+4. Confirm the browser console has no hydration errors.
+
+The focused production-browser test covers rendered metadata, unavailable
+upstream data, responsive widths, keyboard activation and hydration errors.
+It uses a controlled disconnected request endpoint without changing real data.
+
+Verification: lint, TypeScript, isolated production build, the focused About
+browser test and strict OpenSpec validation passed. The production build retains
+static generation for `/about`.
+
+Changed files relative to `client/`: `app/(public)/about/page.tsx`,
+`tests/session/about.spec.ts`, and `docs/public-recovery-audit.md`.
+
+Suggested commit: `fix: complete recovery and metadata for about`
+
+User manual test and commit: pending. Task 3.5 remains incomplete. Next audit:
+How It Works, then request listing and request detail, with one page per stop
+when fixes are needed.
