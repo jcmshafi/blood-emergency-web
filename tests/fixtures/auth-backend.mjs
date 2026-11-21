@@ -70,6 +70,8 @@ http
       } }));
     }
     if (req.url?.startsWith("/api/v1/blood-requests/")) {
+      if (homeMode === "offline") return res.destroy();
+      if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));
       const id = req.url.split("/").at(-1);
       const index = [0, 1, 2, 3].find(value => id === `550e8400-e29b-41d4-a716-44665544000${value}`);
       if (homeMode === "error" || index === undefined) {

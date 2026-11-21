@@ -53,6 +53,7 @@ test("public detail handles closed, unknown and malformed requests and retries A
   for (const path of ["/requests/not-a-uuid", detail.slice(0, -1) + "9"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Request not found" })).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Browse blood requests" })).toBeVisible();
   }
   await request.get("http://127.0.0.1:13035/__home-mode/error");
@@ -62,4 +63,29 @@ test("public detail handles closed, unknown and malformed requests and retries A
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "OPEN patient", exact: true })).toBeVisible();
   await expect(page).toHaveURL(detail);
+});
+
+test("public detail metadata, slow loading and disconnected retry", async ({ page, request }) => {
+  const hydrationErrors: string[] = [];
+  page.on("console", message => {
+    if (message.type() === "error" && /hydration|hydrating|did not match/i.test(message.text())) hydrationErrors.push(message.text());
+  });
+  await request.get("http://127.0.0.1:13035/__home-mode/slow");
+  await page.goto(detail, { waitUntil: "commit" });
+  await expect(page.getByRole("status", { name: "Loading request details" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "OPEN patient", exact: true })).toBeVisible();
+  await expect(page).toHaveTitle("Request details | Blood Emergency");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `http://localhost:3101${detail}`);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", `http://localhost:3101${detail}`);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Request details | Blood Emergency");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /View public blood request information/);
+  expect(await page.content()).not.toContain("PRIVATE-");
+  await request.get("http://127.0.0.1:13035/__home-mode/offline");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await request.get("http://127.0.0.1:13035/__home-mode/data");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page).toHaveURL(detail);
+  await expect(page.getByRole("heading", { name: "OPEN patient", exact: true })).toBeVisible();
+  expect(hydrationErrors).toEqual([]);
 });

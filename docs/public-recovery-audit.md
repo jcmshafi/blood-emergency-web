@@ -200,3 +200,53 @@ Suggested commit: `fix: complete recovery and metadata for request listing`
 
 User manual testing and commit: pending. Task 3.5 remains incomplete until the
 final public page audit: request detail.
+
+## Request detail (`/requests/[id]`)
+
+The title now uses the root template once: `Request details | Blood Emergency`.
+`generateMetadata` validates the UUID and creates canonical/Open Graph URLs for
+that request under `APP_ORIGIN`. Metadata uses generic public copy, without
+patient/account/contact data or an extra API fetch. Missing records retain the
+not-found view and Next.js noindex metadata.
+
+The loading view matches the detail/next-action two-column layout and stacks on
+mobile. Skeletons use one accessible status announcement and reduced-motion
+support. The existing account-action Suspense boundary remains; there is no
+URL-reading client island. Unavailable requests use the inherited error boundary
+and retry at the same URL. A missing record uses not-found rather than an empty
+collection state. No raster media requires optimization.
+
+### Manual detail check
+
+With the backend and frontend running normally, open `/requests`, then choose
+View request details on a real card.
+
+1. Confirm the title above. Inspect canonical and `og:url`: both must identify
+   this exact request under the configured frontend origin. Share metadata must
+   not contain contact details or other private data.
+2. Reload under a slow connection; expect detail and action placeholders before
+   the real content. Check 360, 768 and 1440px layouts and the browser console.
+3. Stop only the local backend and reload. Restart it and choose Try again:
+   the same request should return without changing the URL.
+4. Open `/requests/not-a-uuid` and a valid UUID absent from the database. Expect
+   Request not found, a browse link, and a robots noindex tag in the document.
+5. Verify the anonymous login link and each demo role's own workspace link.
+
+Tests cover metadata, slow/disconnected/503 reads, same-URL retry, invalid/missing
+IDs with noindex, safe fields, roles, blocked/refreshable sessions, closed requests
+and responsive layout. Failures use controlled fixtures; real records are untouched.
+
+Verification: lint, TypeScript, isolated production build and all four detail
+browser tests passed. Strict OpenSpec validation passed. All five public pages
+have now completed the 3C.2 implementation audit; task 3.5 is complete. Earlier
+per-page pending notes describe the handoff state at that time; user manual
+testing and commit outcomes remain unconfirmed unless separately reported.
+
+Changed files relative to `client/`: `app/(public)/requests/[id]/page.tsx`,
+`app/(public)/requests/[id]/loading.tsx`, `tests/fixtures/auth-backend.mjs`,
+`tests/session/request-detail.spec.ts`, and `docs/public-recovery-audit.md`.
+
+Suggested commit: `fix: complete recovery and metadata for request detail`
+
+User manual testing and commit: pending. Next checkpoint is 3C.3, the public
+discovery phase exit, which performs the combined actual-API and navigation audit.

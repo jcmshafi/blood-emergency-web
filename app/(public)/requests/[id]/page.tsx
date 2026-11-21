@@ -14,11 +14,30 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Request details | Blood Emergency",
-  description:
-    "View public blood request information, hospital details and current status.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const parsed = z.string().uuid().safeParse((await params).id);
+  if (!parsed.success) notFound();
+  const url = `/requests/${parsed.data}`;
+  const description = "View public blood request information, hospital details and current status.";
+  return {
+    metadataBase: new URL(process.env.APP_ORIGIN || "http://localhost:3000"),
+    title: "Request details",
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      locale: "en_GB",
+      siteName: "Blood Emergency",
+      title: "Request details | Blood Emergency",
+      description,
+      url,
+    },
+  };
+}
 
 async function NextAction({ id, open }: { id: string; open: boolean }) {
   const returnTo = encodeURIComponent(`/requests/${id}`);
