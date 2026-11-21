@@ -17,8 +17,8 @@ This form uses `use no memo`: React Compiler cached RHF registration callbacks
 across reset in interaction checks, preventing edits from reaching form state.
 The explicit opt-out keeps URL-driven resets and registration in sync.
 
-Filter changes remove page/unknown parameters and read the first ten matching
-records, newest first. Sort and pagination controls remain checkpoint 3B.3.
+Filter changes return to page one while preserving the chosen sort and size.
+Sorting and pagination are now implemented; see request-pagination.md.
 No-match feedback offers a link back to all requests. Request errors still
 use the route boundary; retry preserves the current filtered URL.
 

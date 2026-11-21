@@ -6,7 +6,7 @@ test("request listing handles real-shaped statuses, loading, empty and failed re
     await mode("slow");
     await page.goto("/requests", { waitUntil: "commit" });
     await expect(page.getByRole("status")).toContainText("Loading records");
-    await expect(page.getByText("Showing 4 of 4 requests, newest first.")).toBeVisible();
+    await expect(page.getByText("Showing 1 to 4 of 4 requests.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(4);
     await expect(page.getByRole("link", { name: "Sign in as a donor" })).toHaveCount(1);
     await expect(page.getByText("This request is closed.", { exact: true })).toHaveCount(2);

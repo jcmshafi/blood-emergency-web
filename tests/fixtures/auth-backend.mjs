@@ -30,7 +30,17 @@ http
       const params = new URL(req.url, "http://fixture.test").searchParams;
       requestQueries.push(Object.fromEntries(params));
       const limit = Number(params.get("limit"));
-      if (limit === 10 && result.length) {
+      if (homeMode === "pagination") {
+        const base = result[0];
+        result = Array.from({ length: 23 }, (_, index) => ({
+          ...base, id: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
+          patientName: `Patient ${String(index + 1).padStart(2, "0")}`,
+          createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+          updatedAt: new Date(Date.UTC(2026, 1, index + 1)).toISOString(),
+          unitsNeeded: index + 1, bloodGroup: index % 2 ? "A_POSITIVE" : "O_POSITIVE",
+          urgency: ["NORMAL", "URGENT", "CRITICAL"][index % 3], status: "OPEN",
+        }));
+      } else if (limit === 10 && result.length) {
         result = ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"].map((status, index) => ({
           ...result[0], id: `550e8400-e29b-41d4-a716-44665544000${index}`,
           patientName: `${status} patient`, status,
@@ -43,8 +53,19 @@ http
         const search = (params.get("searchTerm") || "").toLowerCase();
         return !search || [row.patientName, row.hospitalName, row.hospitalAddress].some(value => value.toLowerCase().includes(search));
       });
+      const sortBy = params.get("sortBy") || "createdAt";
+      const direction = params.get("sortOrder") === "asc" ? 1 : -1;
+      const urgencyRank = { NORMAL: 0, URGENT: 1, CRITICAL: 2 };
+      result.sort((a, b) => {
+        const left = sortBy === "urgency" ? urgencyRank[a.urgency] : a[sortBy];
+        const right = sortBy === "urgency" ? urgencyRank[b.urgency] : b[sortBy];
+        return (left < right ? -1 : left > right ? 1 : 0) * direction || a.id.localeCompare(b.id);
+      });
+      const total = result.length;
+      const page = Number(params.get("page") || 1);
+      result = result.slice((page - 1) * limit, page * limit);
       return res.end(JSON.stringify({ success: true, message: "OK", data: {
-        result, meta: { page: 1, limit, total: result.length, totalPages: result.length ? 1 : 0 },
+        result, meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       } }));
     }
     let text = "";

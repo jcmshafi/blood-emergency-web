@@ -12,7 +12,8 @@ control. These links open the donor workspace; they do not accept a request.
 Detail links are deferred until the public detail page is implemented.
 
 This checkpoint shows the newest ten records and the backend total. Search and URL filters are now implemented in checkpoint 3B.2 (see request-filters.md).
-Sorting and page navigation remain checkpoint 3B.3. The parent task 3.3 stays incomplete.
+Sorting and page navigation are now implemented in 3B.3; see request-pagination.md.
+The parent task 3.3 is now implemented across the three checkpoints.
 
 Route loading shows an accessible skeleton. Empty responses show a join action.
 Failed or invalid API responses reach the route error boundary, whose retry

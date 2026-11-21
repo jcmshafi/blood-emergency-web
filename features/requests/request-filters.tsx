@@ -16,9 +16,10 @@ import { FormField } from "@/components/shared/form-field";
 import { bloodGroupLabels } from "./contracts";
 import {
   parseRequestFilters,
-  requestFilterParams,
-  requestFiltersSchema,
-  type RequestFilters,
+  parseRequestControls,
+  requestListParams,
+  requestControlsSchema,
+  type RequestControls,
 } from "./filters";
 
 const selectClass =
@@ -35,9 +36,13 @@ export function RequestFiltersForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const url = searchParams.toString();
+  // Page navigation must not reset an in-progress filter edit.
+  const controlParams = new URLSearchParams(url);
+  controlParams.delete("page");
+  const controlUrl = controlParams.toString();
   const filters = useMemo(() => {
-    const query = new URLSearchParams(url);
-    return parseRequestFilters(
+    const query = new URLSearchParams(controlUrl);
+    return parseRequestControls(
       Object.fromEntries(
         Array.from(new Set(query.keys()), (key) => [
           key,
@@ -45,7 +50,7 @@ export function RequestFiltersForm() {
         ]),
       ),
     );
-  }, [url]);
+  }, [controlUrl]);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const {
@@ -53,8 +58,8 @@ export function RequestFiltersForm() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<RequestFilters>({
-    resolver: zodResolver(requestFiltersSchema),
+  } = useForm<RequestControls>({
+    resolver: zodResolver(requestControlsSchema),
     defaultValues: filters,
   });
 
@@ -64,9 +69,9 @@ export function RequestFiltersForm() {
   }, [filters, reset]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function apply(values: RequestFilters) {
+  function apply(values: RequestControls) {
     clearTimeout(timer.current);
-    const query = requestFilterParams(values).toString();
+    const query = requestListParams(values).toString();
     // Start at the first page after any filter change; ignore unrecognized URL keys.
     if (query === url) return;
     startTransition(() =>
@@ -182,6 +187,49 @@ export function RequestFiltersForm() {
             </select>
           )}
         </FormField>
+        <div className="grid items-start gap-4 border-t pt-4 md:col-span-2 md:grid-cols-3 xl:col-span-4">
+          <FormField id="request-sort" label="Sort by">
+            {(attributes) => (
+              <select
+                {...attributes}
+                {...register("sortBy", { onChange: () => schedule(0) })}
+                className={selectClass}
+              >
+                <option value="createdAt">Date posted</option>
+                <option value="updatedAt">Last updated</option>
+                <option value="urgency">Urgency</option>
+                <option value="unitsNeeded">Units requested</option>
+              </select>
+            )}
+          </FormField>
+          <FormField id="request-order" label="Sort order">
+            {(attributes) => (
+              <select
+                {...attributes}
+                {...register("sortOrder", { onChange: () => schedule(0) })}
+                className={selectClass}
+              >
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+              </select>
+            )}
+          </FormField>
+          <FormField id="request-limit" label="Requests per page">
+            {(attributes) => (
+              <select
+                {...attributes}
+                {...register("limit", { onChange: () => schedule(0) })}
+                className={selectClass}
+              >
+                {[5, 10, 20, 50].map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2 xl:col-span-4">
           <Button type="submit">
             {pending ? "Updating requests..." : "Apply filters"}
@@ -189,7 +237,7 @@ export function RequestFiltersForm() {
           <Button
             variant="outline"
             onClick={() => {
-              const cleared = parseRequestFilters({});
+              const cleared = { ...filters, ...parseRequestFilters({}) };
               reset(cleared);
               apply(cleared);
             }}

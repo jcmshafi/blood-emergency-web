@@ -1,8 +1,13 @@
+import { redirect } from "next/navigation";
+import { RequestPagination } from "@/features/requests/request-pagination";
 import { Suspense } from "react";
 import { RequestFiltersForm } from "@/features/requests/request-filters";
 import {
   parseRequestFilters,
-  requestFilterParams,
+  parseRequestControls,
+  parseRequestPage,
+  requestListParams,
+  requestListHref,
   type RequestSearchParams,
 } from "@/features/requests/filters";
 import type { Metadata } from "next";
@@ -26,17 +31,26 @@ export default async function RequestsPage({
 }: {
   searchParams: Promise<RequestSearchParams>;
 }) {
-  const filters = parseRequestFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseRequestFilters(params);
+  const controls = parseRequestControls(params);
+  const page = parseRequestPage(params);
   const filtered = Object.values(filters).some(Boolean);
-  const query = requestFilterParams(filters);
-  query.set("page", "1");
-  query.set("limit", "10");
-  query.set("sortBy", "createdAt");
-  query.set("sortOrder", "desc");
+  const query = requestListParams(controls, page);
+  query.set("page", String(page));
+  query.set("limit", controls.limit);
+  query.set("sortBy", controls.sortBy);
+  query.set("sortOrder", controls.sortOrder);
   const { data } = await serverApi(
     `/blood-requests?${query}`,
     publicRequestListSchema,
   );
+  const totalPages = Math.max(
+    1,
+    Math.ceil(data.meta.total / Number(controls.limit)),
+  );
+  if (page > totalPages) redirect(requestListHref(controls, totalPages));
+  const first = (page - 1) * Number(controls.limit) + 1;
   return (
     <main className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
       <div className="flex flex-col items-start justify-between gap-6 border-b pb-8 md:flex-row md:items-end">
@@ -68,14 +82,19 @@ export default async function RequestsPage({
       {data.result.length ? (
         <>
           <p className="my-6 text-sm text-muted-foreground">
-            Showing {data.result.length} of {data.meta.total} requests, newest
-            first.
+            Showing {first} to {first + data.result.length - 1} of{" "}
+            {data.meta.total} requests.
           </p>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {data.result.map((request) => (
               <RequestCard key={request.id} request={request} />
             ))}
           </div>
+          <RequestPagination
+            controls={controls}
+            page={page}
+            totalPages={totalPages}
+          />
         </>
       ) : (
         <div className="mt-8">
