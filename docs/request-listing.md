@@ -11,9 +11,8 @@ MATCHED/FULFILLED/CANCELLED cards explain their state without an acceptance
 control. These links open the donor workspace; they do not accept a request.
 Detail links are deferred until the public detail page is implemented.
 
-This checkpoint shows the newest ten records and the backend total. Search,
-filters, sorting and page navigation are separate checkpoints 3B.2 and 3B.3;
-URL parameters are not yet list controls. The parent task 3.3 stays incomplete.
+This checkpoint shows the newest ten records and the backend total. Search and URL filters are now implemented in checkpoint 3B.2 (see request-filters.md).
+Sorting and page navigation remain checkpoint 3B.3. The parent task 3.3 stays incomplete.
 
 Route loading shows an accessible skeleton. Empty responses show a join action.
 Failed or invalid API responses reach the route error boundary, whose retry

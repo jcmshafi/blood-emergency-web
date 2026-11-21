@@ -1,3 +1,10 @@
+import { Suspense } from "react";
+import { RequestFiltersForm } from "@/features/requests/request-filters";
+import {
+  parseRequestFilters,
+  requestFilterParams,
+  type RequestSearchParams,
+} from "@/features/requests/filters";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { serverApi } from "@/lib/api/api.server";
@@ -14,9 +21,20 @@ export const metadata: Metadata = {
     "Browse recent blood requests, hospital information, blood groups and request status from the Blood Emergency community.",
 };
 
-export default async function RequestsPage() {
+export default async function RequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<RequestSearchParams>;
+}) {
+  const filters = parseRequestFilters(await searchParams);
+  const filtered = Object.values(filters).some(Boolean);
+  const query = requestFilterParams(filters);
+  query.set("page", "1");
+  query.set("limit", "10");
+  query.set("sortBy", "createdAt");
+  query.set("sortOrder", "desc");
   const { data } = await serverApi(
-    "/blood-requests?page=1&limit=10&sortBy=createdAt&sortOrder=desc",
+    `/blood-requests?${query}`,
     publicRequestListSchema,
   );
   return (
@@ -44,6 +62,9 @@ export default async function RequestsPage() {
           Join the community
         </Link>
       </div>
+      <Suspense fallback={<p className="mt-7">Loading filters...</p>}>
+        <RequestFiltersForm />
+      </Suspense>
       {data.result.length ? (
         <>
           <p className="my-6 text-sm text-muted-foreground">
@@ -59,11 +80,18 @@ export default async function RequestsPage() {
       ) : (
         <div className="mt-8">
           <EmptyState
-            title="No requests yet"
-            description="Requests will appear here when the community shares them. Create an account to get involved."
+            title={filtered ? "No matching requests" : "No requests yet"}
+            description={
+              filtered
+                ? "Try a different search or clear your filters to see more requests."
+                : "Requests will appear here when the community shares them. Create an account to get involved."
+            }
             action={
-              <Link href="/register" className={buttonVariants()}>
-                Create an account
+              <Link
+                href={filtered ? "/requests" : "/register"}
+                className={buttonVariants()}
+              >
+                {filtered ? "View all requests" : "Create an account"}
               </Link>
             }
           />

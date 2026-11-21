@@ -1,5 +1,6 @@
 import http from "node:http";
 const calls = [];
+const requestQueries = [];
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -8,6 +9,7 @@ http
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
+    if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
     if (req.url?.startsWith("/__home-mode/")) {
       homeMode = req.url.split("/").at(-1);
       return res.end("{}");
@@ -25,13 +27,22 @@ http
         urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z",
         updatedAt: "2026-11-18T00:00:00.000Z",
       }];
-      const limit = Number(new URL(req.url, "http://fixture.test").searchParams.get("limit"));
+      const params = new URL(req.url, "http://fixture.test").searchParams;
+      requestQueries.push(Object.fromEntries(params));
+      const limit = Number(params.get("limit"));
       if (limit === 10 && result.length) {
         result = ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"].map((status, index) => ({
           ...result[0], id: `550e8400-e29b-41d4-a716-44665544000${index}`,
           patientName: `${status} patient`, status,
         }));
       }
+      result = result.filter((row) => {
+        for (const key of ["bloodGroup", "urgency", "status"]) {
+          if (params.get(key) && row[key] !== params.get(key)) return false;
+        }
+        const search = (params.get("searchTerm") || "").toLowerCase();
+        return !search || [row.patientName, row.hospitalName, row.hospitalAddress].some(value => value.toLowerCase().includes(search));
+      });
       return res.end(JSON.stringify({ success: true, message: "OK", data: {
         result, meta: { page: 1, limit, total: result.length, totalPages: result.length ? 1 : 0 },
       } }));
