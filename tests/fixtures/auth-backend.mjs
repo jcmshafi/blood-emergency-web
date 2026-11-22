@@ -69,6 +69,30 @@ http
         result, meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       } }));
     }
+    if (req.url?.startsWith("/api/v1/blood-requests/mine?")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (!["recipient-access", "recipient-second", "fixture-access"].includes(token)) {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ success: false, message: "Unauthorized" }));
+      }
+      if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 2000));
+      if (["error", "recipient-forbidden"].includes(homeMode)) {
+        res.statusCode = homeMode === "error" ? 503 : 403;
+        return res.end(JSON.stringify({ success: false, message: "Unavailable" }));
+      }
+      const empty = homeMode === "empty" || token === "recipient-second";
+      const result = empty ? [] : [0, 1, 2].map(index => ({
+        id: `550e8400-e29b-41d4-a716-44665544000${index}`,
+        patientName: `Owned patient ${index + 1}`, bloodGroup: "O_POSITIVE",
+        unitsNeeded: 2, unitsFulfilled: 0, hospitalName: "Owned hospital", hospitalAddress: "Dhaka",
+        urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z", updatedAt: "2026-11-18T00:00:00.000Z",
+      }));
+      return res.end(JSON.stringify({ success: true, message: "OK", data: {
+        meta: { page: 1, limit: 3, total: empty ? 0 : 12, totalPages: empty ? 0 : 4 }, result,
+        summary: empty ? { total: 0, open: 0, matched: 0, fulfilled: 0, cancelled: 0 }
+          : { total: 12, open: 5, matched: 2, fulfilled: 3, cancelled: 2 },
+      } }));
+    }
     if (req.url?.startsWith("/api/v1/blood-requests/")) {
       if (homeMode === "offline") return res.destroy();
       if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -169,11 +193,12 @@ http
         "fixture-access": "DONOR",
         "admin-access": "ADMIN",
         "recipient-access": "RECIPIENT",
+        "recipient-second": "RECIPIENT",
       };
       const role = token === "fixture-access" ? authenticatedRole : roles[token];
       if (!role) return send(null, 401);
       return send({
-        id: `fixture-${role.toLowerCase()}`,
+        id: token === "recipient-second" ? "fixture-recipient-second" : `fixture-${role.toLowerCase()}`,
         name: authenticatedName,
         email: "fixture@example.com",
         role,
