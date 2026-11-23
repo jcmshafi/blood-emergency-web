@@ -1,0 +1,31 @@
+import { test, expect } from "@playwright/test";
+import { fillPatient, fillHospital } from "../fixtures/create-request-helper";
+
+test("live wizard creates exactly one owned request", async ({ page, context, request }) => {
+  test.skip(process.env.RUN_CREATE_CHECK !== "true", "Explicit opt-in: creates one labelled verification record");
+  const login = await context.request.post("/api/auth/demo", { headers: { origin: "http://localhost:3102" }, data: { role: "RECIPIENT" } });
+  expect(login.ok()).toBe(true);
+  const name = `Software verification ${Date.now()}`;
+  await page.goto("/recipient/requests/new");
+  await fillPatient(page, name); await fillHospital(page);
+  let posts = 0;
+  page.on("request", req => { if (req.method() === "POST" && new URL(req.url()).pathname === "/api/blood-requests") posts++; });
+  const responsePromise = page.waitForResponse(res => new URL(res.url()).pathname === "/api/blood-requests" && res.request().method() === "POST");
+  await page.getByRole("button", { name: "Create request", exact: true }).dblclick();
+  const response = await responsePromise;
+  expect(response.status()).toBe(201);
+  const result = await response.json();
+  expect(Object.keys(result.data)).toEqual(["id"]);
+  await expect(page.getByRole("heading", { name: "Request created", exact: true })).toBeVisible();
+  expect(posts).toBe(1);
+  const token = (await context.cookies()).find(cookie => cookie.name === "accessToken")!.value;
+  const api = process.env.PUBLIC_TEST_API_URL || "http://localhost:13034/api/v1";
+  const owned = await request.get(`${api}/blood-requests/mine?searchTerm=${encodeURIComponent(name)}`, { headers: { authorization: `Bearer ${token}` } });
+  expect(owned.ok()).toBe(true);
+  const rows = (await owned.json()).data;
+  expect(rows.meta.total).toBe(1);
+  expect(rows.result[0].id).toBe(result.data.id);
+  await page.getByRole("link", { name: "My requests", exact: true }).last().click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  console.log(`Created verification request ${result.data.id}; one browser POST and one owned database result. Record retained for manual review.`);
+});

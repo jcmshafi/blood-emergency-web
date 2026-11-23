@@ -62,7 +62,7 @@ function setTokens(
   });
   return response;
 }
-function requireOrigin(request: NextRequest) {
+export function requireOrigin(request: NextRequest) {
   const configured = process.env.APP_ORIGIN;
   if (
     !configured ||
@@ -77,7 +77,7 @@ function requireOrigin(request: NextRequest) {
   )
     throw new ApiError("Untrusted request origin", 403);
 }
-async function body<T>(request: NextRequest, schema: z.ZodType<T>): Promise<T> {
+export async function body<T>(request: NextRequest, schema: z.ZodType<T>): Promise<T> {
   if (
     request.headers.get("content-type")?.split(";")[0].trim() !==
     "application/json"
@@ -116,7 +116,7 @@ async function body<T>(request: NextRequest, schema: z.ZodType<T>): Promise<T> {
     );
   return parsed.data;
 }
-function failure(error: unknown) {
+export function failure(error: unknown) {
   const known = error instanceof ApiError;
   const status =
     known && error.status >= 400 && error.status < 600 ? error.status : 502;

@@ -145,6 +145,12 @@ http
       );
     }
     if (req.url === "/api/v1/auth/logout") return send(null, 503);
+    if (req.url === "/api/v1/blood-requests" && req.method === "POST") {
+      if (homeMode === "create-field") return send({ message: "Validation Error", errors: [{ field: "body.contactNumber", message: "Check this contact number" }] }, 400);
+      if (homeMode === "error") return send(null, 503);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return send({ id: "550e8400-e29b-41d4-a716-446655440000", requester: { password: "never-expose" } }, 201);
+    }
     if (req.url === "/api/v1/auth/login") {
       if (body.email === "wrong@example.com")
         return send({ message: "Invalid email or password", errors: [] }, 401);

@@ -58,6 +58,7 @@ export default async function RecipientRequestsPage({ searchParams }: { searchPa
     <header className="mb-7">
       <p className="text-sm font-semibold text-primary">Recipient workspace</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">My requests</h1>
+      <Link href="/recipient/requests/new" className={buttonVariants({ className: "mt-4" })}>Create blood request</Link>
       <p className="mt-3 text-muted-foreground">Search and follow the requests you have shared.</p>
     </header>
     <section aria-label="All your requests" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
