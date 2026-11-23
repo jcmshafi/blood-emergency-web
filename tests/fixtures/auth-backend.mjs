@@ -111,6 +111,34 @@ http
           : { total: 12, open: 5, matched: 2, fulfilled: 3, cancelled: 2 },
       } }));
     }
+    if (/^\/api\/v1\/blood-requests\/[^/]+\/workspace$/.test(req.url || "")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const id = req.url.split("/").at(-2);
+      const index = [0, 1, 2, 3].find(value => id === `550e8400-e29b-41d4-a716-44665544000${value}`);
+      const status = homeMode === "error" ? 503 : homeMode === "recipient-forbidden" ? 403 : token !== "recipient-access" || index === undefined ? 404 : 200;
+      if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 1500));
+      res.statusCode = status;
+      if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Request unavailable" }));
+      const timestamp = "2026-11-18T00:00:00.000Z";
+      return res.end(JSON.stringify({ success: true, message: "OK", data: {
+        id, requesterId: "650e8400-e29b-41d4-a716-446655440000", patientName: "Owner detail patient",
+        bloodGroup: "O_POSITIVE", unitsNeeded: 2, unitsFulfilled: index === 2 ? 2 : 0,
+        hospitalName: "Owned hospital", hospitalAddress: "Dhaka", latitude: 0, longitude: 90.41,
+        urgency: "URGENT", status: ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"][index],
+        contactNumber: "PRIVATE-OWNER-CONTACT", notes: "Private request note", createdAt: timestamp, updatedAt: timestamp,
+        requester: { password: "never-expose" },
+        assignments: homeMode === "empty" ? [] : ["ASSIGNED", "COMPLETED", "CANCELLED"].map((status, i) => ({
+          id: `750e8400-e29b-41d4-a716-44665544000${i}`, donorId: `850e8400-e29b-41d4-a716-44665544000${i}`,
+          status, notes: i === 0 ? "Private assignment note" : null, completedAt: i === 1 ? timestamp : null,
+          createdAt: timestamp, updatedAt: timestamp,
+          donor: { id: `850e8400-e29b-41d4-a716-44665544000${i}`, name: `Assigned donor ${i + 1}`,
+            phone: i === 1 ? "DONOR-FALLBACK-CONTACT" : null,
+            donorProfile: i === 0 ? { bloodGroup: "O_POSITIVE", phone: "DONOR-PROFILE-CONTACT" } : null,
+            email: "NEVER-RENDER-EMAIL", password: "never-expose",
+          },
+        })),
+      } }));
+    }
     if (req.url?.startsWith("/api/v1/blood-requests/")) {
       if (homeMode === "offline") return res.destroy();
       if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));

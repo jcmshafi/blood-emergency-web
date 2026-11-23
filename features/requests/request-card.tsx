@@ -67,10 +67,10 @@ export function RequestCard({ request, owned = false }: { request: PublicRequest
         </time>
       </p>
       <Link
-        href={`/requests/${request.id}`}
+        href={owned ? `/recipient/requests/${request.id}` : `/requests/${request.id}`}
         className={buttonVariants({ variant: "outline", className: "mb-3" })}
       >
-        {owned ? "View public details" : "View request details"}
+        {owned ? "View my request" : "View request details"}
       </Link>
       {owned ? null : request.status === "OPEN" ? (
         <Link

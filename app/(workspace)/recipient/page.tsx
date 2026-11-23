@@ -76,7 +76,7 @@ export default async function RecipientOverviewPage() {
                 <h3 className="mt-4 break-words text-lg font-semibold">{request.patientName}</h3>
                 <p className="mt-2 break-words text-sm text-muted-foreground">{request.hospitalName}</p>
                 <p className="mt-2 text-sm">{request.unitsNeeded} {request.unitsNeeded === 1 ? "unit" : "units"} requested</p>
-                <Link className={buttonVariants({ variant: "outline", className: "mt-5" })} href={`/requests/${request.id}`}>View public details</Link>
+                <Link className={buttonVariants({ variant: "outline", className: "mt-5" })} href={`/recipient/requests/${request.id}`}>View my request</Link>
               </article>
             ))}
           </div>

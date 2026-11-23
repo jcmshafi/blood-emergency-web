@@ -64,7 +64,7 @@ export function CreateRequestWizard() {
   if (created) return <section className="space-y-5 rounded-2xl border bg-card p-6" role="status">
     <h2 className="text-2xl font-bold">Request created</h2>
     <p>Your request has been saved. You can find it in My requests.</p>
-    <div className="flex flex-wrap gap-3"><Link className={buttonVariants()} href="/recipient/requests">My requests</Link><Link className={buttonVariants({ variant: "outline" })} href={`/requests/${created}`}>View public details</Link></div>
+    <div className="flex flex-wrap gap-3"><Link className={buttonVariants()} href={`/recipient/requests/${created}`}>View my request</Link><Link className={buttonVariants({ variant: "outline" })} href="/recipient/requests">My requests</Link></div>
   </section>;
   const pending = form.formState.isSubmitting;
   return <form noValidate onSubmit={event => {

@@ -20,9 +20,8 @@ server failures. Uncertain outcomes disable resubmission and offer Check My
 requests. There is no backend idempotency key: this UI does not promise exactly
 once processing across separate tabs or an ambiguous network failure.
 
-Successful submission displays confirmation with My requests and public-detail
-links. The owner-detail UI arrives in 4C.1, so no nonexistent private detail URL
-is exposed. The page has a form loading view and inherits the request error
+Successful submission displays confirmation with My requests and, since 4C.1,
+View my request linking to the protected owner detail. The page has a form loading view and inherits the request error
 boundary. Backend field errors return to the relevant step and retain input.
 
 ## Manual test
