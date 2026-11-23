@@ -63,6 +63,7 @@ export default async function RecipientOverviewPage() {
       </section>
       <section aria-labelledby="recent-heading">
         <h2 id="recent-heading" className="text-xl font-semibold">Recent requests</h2>
+        <Link href="/recipient/requests" className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">View all my requests</Link>
         <p className="mt-2 text-sm text-muted-foreground">Your latest {data.result.length} of {summary.total} requests.</p>
         {data.result.length ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-2">

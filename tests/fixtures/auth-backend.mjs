@@ -81,12 +81,30 @@ http
         return res.end(JSON.stringify({ success: false, message: "Unavailable" }));
       }
       const empty = homeMode === "empty" || token === "recipient-second";
-      const result = empty ? [] : [0, 1, 2].map(index => ({
+      let result = empty ? [] : [0, 1, 2].map(index => ({
         id: `550e8400-e29b-41d4-a716-44665544000${index}`,
         patientName: `Owned patient ${index + 1}`, bloodGroup: "O_POSITIVE",
         unitsNeeded: 2, unitsFulfilled: 0, hospitalName: "Owned hospital", hospitalAddress: "Dhaka",
         urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z", updatedAt: "2026-11-18T00:00:00.000Z",
       }));
+      if (homeMode === "owned-pagination") {
+        const params = new URL(req.url, "http://fixture.test").searchParams;
+        requestQueries.push(Object.fromEntries(params));
+        result = empty ? [] : Array.from({ length: 12 }, (_, index) => ({
+          ...result[0], id: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
+          patientName: `Owned patient ${index + 1}`, status: index < 7 ? "OPEN" : "FULFILLED",
+          unitsNeeded: index + 1, createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        }));
+        result = result.filter(row => ["status", "bloodGroup", "urgency"].every(key => !params.get(key) || row[key] === params.get(key)) && (!params.get("searchTerm") || row.patientName.toLowerCase().includes(params.get("searchTerm").toLowerCase())));
+        const sortBy = params.get("sortBy") || "createdAt";
+        const direction = params.get("sortOrder") === "asc" ? 1 : -1;
+        result.sort((a, b) => (a[sortBy] < b[sortBy] ? -1 : a[sortBy] > b[sortBy] ? 1 : 0) * direction);
+        const total = result.length, limit = Number(params.get("limit") || 10), page = Number(params.get("page") || 1);
+        return res.end(JSON.stringify({ success: true, message: "OK", data: {
+          meta: { page, limit, total, totalPages: Math.ceil(total / limit) }, result: result.slice((page - 1) * limit, page * limit),
+          summary: { total: empty ? 0 : 12, open: empty ? 0 : 7, matched: 0, fulfilled: empty ? 0 : 5, cancelled: 0 },
+        } }));
+      }
       return res.end(JSON.stringify({ success: true, message: "OK", data: {
         meta: { page: 1, limit: 3, total: empty ? 0 : 12, totalPages: empty ? 0 : 4 }, result,
         summary: empty ? { total: 0, open: 0, matched: 0, fulfilled: 0, cancelled: 0 }

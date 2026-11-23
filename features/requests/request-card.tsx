@@ -11,7 +11,7 @@ const statuses = {
   CANCELLED: { label: "Cancelled", tone: "neutral" },
 } as const;
 
-export function RequestCard({ request }: { request: PublicRequest }) {
+export function RequestCard({ request, owned = false }: { request: PublicRequest; owned?: boolean }) {
   const status = statuses[request.status];
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-6 shadow-sm">
@@ -70,9 +70,9 @@ export function RequestCard({ request }: { request: PublicRequest }) {
         href={`/requests/${request.id}`}
         className={buttonVariants({ variant: "outline", className: "mb-3" })}
       >
-        View request details
+        {owned ? "View public details" : "View request details"}
       </Link>
-      {request.status === "OPEN" ? (
+      {owned ? null : request.status === "OPEN" ? (
         <Link
           href="/login?returnTo=%2Fdonor"
           className={buttonVariants({

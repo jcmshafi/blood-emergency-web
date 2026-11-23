@@ -6,10 +6,12 @@ export function RequestPagination({
   controls,
   page,
   totalPages,
+  basePath = "/requests",
 }: {
   controls: RequestControls;
   page: number;
   totalPages: number;
+  basePath?: "/requests" | "/recipient/requests";
 }) {
   if (totalPages < 2) return null;
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
@@ -26,7 +28,7 @@ export function RequestPagination({
       {page > 1 ? (
         <Link
           prefetch={false}
-          href={requestListHref(controls, page - 1)}
+          href={requestListHref(controls, page - 1, basePath)}
           className={style}
         >
           Previous
@@ -40,7 +42,7 @@ export function RequestPagination({
         <>
           <Link
             prefetch={false}
-            href={requestListHref(controls, 1)}
+            href={requestListHref(controls, 1, basePath)}
             aria-label="Page 1"
             className={style}
           >
@@ -63,7 +65,7 @@ export function RequestPagination({
           <Link
             key={number}
             prefetch={false}
-            href={requestListHref(controls, number)}
+            href={requestListHref(controls, number, basePath)}
             aria-label={`Page ${number}`}
             className={style}
           >
@@ -76,7 +78,7 @@ export function RequestPagination({
           {pages.at(-1)! < totalPages - 1 && <span aria-hidden="true">…</span>}
           <Link
             prefetch={false}
-            href={requestListHref(controls, totalPages)}
+            href={requestListHref(controls, totalPages, basePath)}
             aria-label={`Page ${totalPages}`}
             className={style}
           >
@@ -87,7 +89,7 @@ export function RequestPagination({
       {page < totalPages ? (
         <Link
           prefetch={false}
-          href={requestListHref(controls, page + 1)}
+          href={requestListHref(controls, page + 1, basePath)}
           className={style}
         >
           Next

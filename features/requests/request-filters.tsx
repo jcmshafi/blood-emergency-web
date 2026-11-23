@@ -26,7 +26,7 @@ const selectClass =
   "h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base";
 const subscribeToHydration = () => () => {};
 
-export function RequestFiltersForm() {
+export function RequestFiltersForm({ basePath = "/requests" }: { basePath?: "/requests" | "/recipient/requests" }) {
   "use no memo"; // RHF registration must rerun after URL-driven reset.
   const ready = useSyncExternalStore(
     subscribeToHydration,
@@ -75,7 +75,7 @@ export function RequestFiltersForm() {
     // Start at the first page after any filter change; ignore unrecognized URL keys.
     if (query === url) return;
     startTransition(() =>
-      router.push(query ? `/requests?${query}` : "/requests", {
+      router.push(query ? `${basePath}?${query}` : basePath, {
         scroll: false,
       }),
     );
