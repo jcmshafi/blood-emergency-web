@@ -1,0 +1,67 @@
+import { test, expect } from "@playwright/test";
+const requestId = "550e8400-e29b-41d4-a716-446655440000";
+const assignmentId = "750e8400-e29b-41d4-a716-446655440000";
+const path = `/recipient/requests/${requestId}`;
+const api = `/api/blood-requests/${requestId}/assignments/${assignmentId}`;
+const headers = { origin: "http://localhost:3101" };
+test.beforeEach(async ({ context, request }) => {
+  await context.addCookies([{ name: "accessToken", value: "recipient-access", url: "http://localhost:3101" }]);
+  await request.get("http://127.0.0.1:13035/__edit-reset");
+  await request.get("http://127.0.0.1:13035/__home-mode/data");
+});
+test.afterEach(async ({ request }) => {
+  await request.get("http://127.0.0.1:13035/__edit-reset");
+  await request.get("http://127.0.0.1:13035/__home-mode/data");
+});
+test("assignment completion validates notes, confirms once and hides terminal actions", async ({ page, context, request }) => {
+  await page.goto(`${path}?maxDistanceKm=10`);
+  await expect(page.getByRole("button", { name: "Complete donation", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Cancel assignment", exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Complete donation", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Keep assignment" })).toBeFocused();
+  await page.getByLabel("Notes (optional)").fill("x".repeat(501));
+  await page.getByRole("button", { name: "Confirm completion" }).click();
+  await expect(page.getByText("Notes cannot exceed 500 characters")).toBeVisible();
+  await page.getByLabel("Notes (optional)").fill("Software test completion");
+  await request.get("http://127.0.0.1:13035/__home-mode/assignment-field");
+  await page.getByRole("button", { name: "Confirm completion" }).click();
+  await expect(page.getByText("Check assignment notes")).toBeVisible();
+  await expect(page.getByLabel("Notes (optional)")).toHaveValue("Software test completion");
+  await request.get("http://127.0.0.1:13035/__home-mode/data");
+  let writes = 0; page.on("request", req => { if (req.method() === "PATCH") writes++; });
+  await page.getByRole("button", { name: "Confirm completion" }).dblclick();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Complete donation", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel assignment", exact: true })).toHaveCount(0);
+  expect(writes).toBe(1); await expect(page).toHaveURL(/maxDistanceKm=10$/);
+  await expect(page.getByText("Software test completion", { exact: true })).toBeVisible();
+  expect((await context.request.patch(api, { headers, data: { status: "COMPLETED" } })).status()).toBe(409);
+});
+test("assignment cancellation enforces ownership, handles failures and refreshes state", async ({ page, context, request }) => {
+  expect((await context.request.patch(api, { headers, data: { status: "ASSIGNED" } })).status()).toBe(400);
+  expect((await context.request.patch(api, { headers: { origin: "https://untrusted.test" }, data: { status: "CANCELLED" } })).status()).toBe(403);
+  expect((await context.request.patch(api.replace(assignmentId, "750e8400-e29b-41d4-a716-446655440099"), { headers, data: { status: "CANCELLED" } })).status()).toBe(404);
+  await context.addCookies([{ name: "accessToken", value: "recipient-second", url: "http://localhost:3101" }]);
+  expect((await context.request.patch(api, { headers, data: { status: "CANCELLED" } })).status()).toBe(404);
+  await context.addCookies([{ name: "accessToken", value: "recipient-access", url: "http://localhost:3101" }]);
+  await page.goto(path); await page.getByRole("button", { name: "Cancel assignment", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Cancel assignment", exact: true })).toBeFocused();
+  await page.getByRole("button", { name: "Cancel assignment", exact: true }).click();
+  for (const width of [360, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
+  await request.get("http://127.0.0.1:13035/__home-mode/assignment-denied");
+  await page.getByRole("button", { name: "Confirm cancellation" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Assignment update rejected");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await request.get("http://127.0.0.1:13035/__home-mode/assignment-error");
+  await page.getByRole("button", { name: "Confirm cancellation" }).click();
+  await expect(page.getByText(/We could not confirm the result/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm cancellation" })).toHaveCount(0);
+  await request.get("http://127.0.0.1:13035/__home-mode/data");
+  await page.getByRole("button", { name: "Reload request" }).click();
+  await page.getByRole("button", { name: "Cancel assignment", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm cancellation" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cancel assignment", exact: true })).toHaveCount(0);
+  await expect(page.locator("dt", { hasText: /^Capacity filled$/ }).locator("+ dd")).toHaveText("0 of 2 units");
+});

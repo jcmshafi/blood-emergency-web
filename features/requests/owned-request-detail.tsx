@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { RequestActions } from "./request-actions";
+import { AssignmentActions } from "./assignment-actions";
 
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const label = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
@@ -68,6 +69,7 @@ export function OwnedRequestDetail({ request, matching }: { request: OwnedReques
           <Detail name="Completed">{assignment.completedAt ? <DateValue value={assignment.completedAt} /> : "Not completed"}</Detail>
           <Detail name="Assignment notes">{assignment.notes || "No notes provided."}</Detail>
         </dl>
+        {assignment.status === "ASSIGNED" && <AssignmentActions requestId={request.id} assignmentId={assignment.id} />}
       </li>)}</ul> : <EmptyState title="No donor assignments yet" description="Donors who accept your request will appear here with their assignment status." />}
     </section>
     {matching}

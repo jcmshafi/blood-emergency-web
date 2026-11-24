@@ -9,6 +9,18 @@ http
   .createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
+    if (req.method === "PATCH" && req.url?.startsWith("/api/v1/donations/")) {
+      let text = ""; for await (const chunk of req) text += chunk;
+      const body = JSON.parse(text); calls.push({ path: req.url, method: req.method, body });
+      const id = req.url.split("/").at(-2);
+      const code = homeMode === "assignment-denied" ? 403 : homeMode === "assignment-field" ? 400 : homeMode === "assignment-error" ? 503 : 200;
+      res.statusCode = code;
+      if (code !== 200) return res.end(JSON.stringify({ success: false, message: "Assignment update rejected", errors: code === 400 ? [{ field: "body.notes", message: "Check assignment notes" }] : [] }));
+      await new Promise(resolve => setTimeout(resolve, 350));
+      edits[id] = { status: body.status, notes: body.notes || "Private assignment note", completedAt: body.status === "COMPLETED" ? "2026-11-24T00:00:00.000Z" : null };
+      if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
+      return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
+    }
     if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
@@ -146,7 +158,7 @@ http
         assignments: homeMode === "empty" ? [] : ["ASSIGNED", "COMPLETED", "CANCELLED"].map((status, i) => ({
           id: `750e8400-e29b-41d4-a716-44665544000${i}`, donorId: `850e8400-e29b-41d4-a716-44665544000${i}`,
           status, notes: i === 0 ? "Private assignment note" : null, completedAt: i === 1 ? timestamp : null,
-          createdAt: timestamp, updatedAt: timestamp,
+          createdAt: timestamp, updatedAt: timestamp, ...edits[`750e8400-e29b-41d4-a716-44665544000${i}`],
           donor: { id: `850e8400-e29b-41d4-a716-44665544000${i}`, name: `Assigned donor ${i + 1}`,
             phone: i === 1 ? "DONOR-FALLBACK-CONTACT" : null,
             donorProfile: i === 0 ? { bloodGroup: "O_POSITIVE", phone: "DONOR-PROFILE-CONTACT" } : null,

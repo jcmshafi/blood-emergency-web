@@ -21,7 +21,8 @@ Wrong roles return to their own workspace. Since 4C.2, Edit request links to the
 protected editing form. Since 4C.3, Manage request offers confirmed cancellation
 and soft deletion; see request-actions.md. Since 4C.4, Matching donors adds
 URL-backed distance filtering; see donor-matching.md. Assignment controls belong
-to 4C.5.
+to 4C.5. That checkpoint now adds confirmed completion/cancellation on active
+assignment rows; see assignment-actions.md for effects and verification.
 
 ## Manual test
 
