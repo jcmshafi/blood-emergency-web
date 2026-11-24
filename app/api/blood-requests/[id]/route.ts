@@ -8,6 +8,11 @@ import { currentUserSchema } from "@/lib/api/contracts";
 import { ApiError } from "@/lib/api/errors";
 import { createdRequestSchema } from "@/features/requests/create-contract";
 import { editRequestPatchSchema } from "@/features/requests/edit-contract";
+import { requestAction } from "@/features/requests/request-actions.server";
+
+export function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  return requestAction(request, params, "delete");
+}
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {

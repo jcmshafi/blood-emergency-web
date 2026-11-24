@@ -5,6 +5,7 @@ import { bloodGroupLabels } from "./contracts";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { RequestActions } from "./request-actions";
 
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const label = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
@@ -69,5 +70,6 @@ export function OwnedRequestDetail({ request }: { request: OwnedRequest }) {
         </dl>
       </li>)}</ul> : <EmptyState title="No donor assignments yet" description="Donors who accept your request will appear here with their assignment status." />}
     </section>
+    <RequestActions id={request.id} cancelled={request.status === "CANCELLED"} />
   </main>;
 }

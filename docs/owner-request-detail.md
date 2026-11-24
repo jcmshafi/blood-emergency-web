@@ -18,7 +18,9 @@ nofollow. Loading has an accessible skeleton; the inherited error boundary retri
 the same URL. Invalid/missing/deleted/foreign request IDs show the same unavailable
 view; 401 uses session recovery and 403 hides private content with a login action.
 Wrong roles return to their own workspace. Since 4C.2, Edit request links to the
-protected editing form. Matching and other mutation controls belong to later checkpoints.
+protected editing form. Since 4C.3, Manage request offers confirmed cancellation
+and soft deletion; see request-actions.md. Matching and assignment controls belong
+to later checkpoints.
 
 ## Manual test
 

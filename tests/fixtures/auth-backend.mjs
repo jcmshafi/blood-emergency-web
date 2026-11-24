@@ -10,16 +10,17 @@ http
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
     if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; return res.end("{}"); }
-    if (req.method === "PATCH" && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
+    if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
-      const body = JSON.parse(text); calls.push({ path: req.url, method: "PATCH", body });
+      const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
       const id = req.url.split("/").at(-1);
       const token = req.headers.authorization?.replace(/^Bearer /, "");
-      const status = token !== "recipient-access" ? 403 : homeMode === "edit-field" ? 400 : homeMode === "error" ? 503 : 200;
+      const status = token !== "recipient-access" || homeMode === "action-denied" ? 403 : homeMode === "edit-field" ? 400 : homeMode === "error" ? 503 : 200;
       res.statusCode = status;
       if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Update rejected", errors: status === 400 ? [{ field: "body.contactNumber", message: "Check this contact number" }] : [] }));
       await new Promise(resolve => setTimeout(resolve, 350));
-      edits[id] = { ...edits[id], ...body };
+      edits[id] = { ...edits[id], ...body, ...(req.method === "DELETE" ? { deleted: true } : {}) };
+      if (req.method === "DELETE") return res.end(JSON.stringify({ success: true, message: "Deleted", data: null }));
       return res.end(JSON.stringify({ success: true, message: "Updated", data: { id, requester: { password: "never-expose" } } }));
     }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
@@ -101,6 +102,7 @@ http
         unitsNeeded: 2, unitsFulfilled: 0, hospitalName: "Owned hospital", hospitalAddress: "Dhaka",
         urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z", updatedAt: "2026-11-18T00:00:00.000Z",
       }));
+      result = result.filter(row => !edits[row.id]?.deleted);
       if (homeMode === "owned-pagination") {
         const params = new URL(req.url, "http://fixture.test").searchParams;
         requestQueries.push(Object.fromEntries(params));
@@ -129,7 +131,7 @@ http
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       const id = req.url.split("/").at(-2);
       const index = [0, 1, 2, 3].find(value => id === `550e8400-e29b-41d4-a716-44665544000${value}`);
-      const status = homeMode === "error" ? 503 : homeMode === "recipient-forbidden" ? 403 : token !== "recipient-access" || index === undefined ? 404 : 200;
+      const status = homeMode === "error" ? 503 : homeMode === "recipient-forbidden" ? 403 : token !== "recipient-access" || index === undefined || edits[id]?.deleted ? 404 : 200;
       if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 1500));
       res.statusCode = status;
       if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Request unavailable" }));
