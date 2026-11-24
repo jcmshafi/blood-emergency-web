@@ -2,6 +2,7 @@ import http from "node:http";
 const calls = [];
 const requestQueries = [];
 const edits = {};
+const profileEdits = {};
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -21,7 +22,7 @@ http
       if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
       return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
     }
-    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; return res.end("{}"); }
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
@@ -292,9 +293,16 @@ http
       };
       const role = token === "fixture-access" ? authenticatedRole : roles[token];
       if (!role) return send(null, 401);
+      if (req.method === "PATCH") {
+        if (homeMode === "profile-field") return send({ message: "Validation Error", errors: [{ field: "body.name", message: "Name is not allowed" }] }, 400);
+        if (homeMode === "profile-error") return send(null, 503);
+        await new Promise(resolve => setTimeout(resolve, 350));
+        if (token?.startsWith("recipient-")) profileEdits[token] = { ...profileEdits[token], ...body };
+      }
       return send({
+        ...(token?.startsWith("recipient-") ? { phone: "01700000000", address: "Dhaka", ...profileEdits[token] } : {}),
         id: token === "recipient-second" ? "fixture-recipient-second" : `fixture-${role.toLowerCase()}`,
-        name: authenticatedName,
+        name: profileEdits[token]?.name ?? authenticatedName,
         email: "fixture@example.com",
         role,
         status: "ACTIVE",
