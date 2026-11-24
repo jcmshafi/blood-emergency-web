@@ -16,7 +16,7 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{date.format(new Date(value))}</time>;
 }
 
-export function OwnedRequestDetail({ request }: { request: OwnedRequest }) {
+export function OwnedRequestDetail({ request, matching }: { request: OwnedRequest; matching?: ReactNode }) {
   return <main className="space-y-7">
     <Link href="/recipient/requests" className="text-sm font-semibold text-primary underline underline-offset-4">Back to My requests</Link>
     <header>
@@ -70,6 +70,7 @@ export function OwnedRequestDetail({ request }: { request: OwnedRequest }) {
         </dl>
       </li>)}</ul> : <EmptyState title="No donor assignments yet" description="Donors who accept your request will appear here with their assignment status." />}
     </section>
+    {matching}
     <RequestActions id={request.id} cancelled={request.status === "CANCELLED"} />
   </main>;
 }

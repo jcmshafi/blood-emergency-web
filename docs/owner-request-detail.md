@@ -19,8 +19,9 @@ the same URL. Invalid/missing/deleted/foreign request IDs show the same unavaila
 view; 401 uses session recovery and 403 hides private content with a login action.
 Wrong roles return to their own workspace. Since 4C.2, Edit request links to the
 protected editing form. Since 4C.3, Manage request offers confirmed cancellation
-and soft deletion; see request-actions.md. Matching and assignment controls belong
-to later checkpoints.
+and soft deletion; see request-actions.md. Since 4C.4, Matching donors adds
+URL-backed distance filtering; see donor-matching.md. Assignment controls belong
+to 4C.5.
 
 ## Manual test
 

@@ -155,6 +155,21 @@ http
         })),
       } }));
     }
+    if (req.url?.includes("/matching-donors")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const status = token !== "recipient-access" || homeMode === "matching-denied" ? 404 : homeMode === "matching-error" ? 503 : 200;
+      res.statusCode = status;
+      if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Matching unavailable" }));
+      const query = new URL(req.url, "http://fixture.test").searchParams;
+      requestQueries.push(Object.fromEntries(query));
+      let donors = [0, 5, null].map((distanceKm, index) => ({ donorUserId: `850e8400-e29b-41d4-a716-44665544000${index}`,
+        name: `Matching donor ${index + 1}`, phone: index === 0 ? "MATCH-CONTACT" : null, bloodGroup: "O_POSITIVE", distanceKm, totalDonations: index,
+        email: "MATCH-PRIVATE-EMAIL", latitude: 23.81, longitude: 90.41,
+      }));
+      if (homeMode === "matching-empty") donors = [];
+      if (query.has("maxDistanceKm")) donors = donors.filter(donor => donor.distanceKm !== null && donor.distanceKm <= Number(query.get("maxDistanceKm")));
+      return res.end(JSON.stringify({ success: true, message: "OK", data: { compatibleBloodGroups: ["O_POSITIVE", "O_NEGATIVE"], totalMatchingDonors: donors.length, donors } }));
+    }
     if (req.url?.startsWith("/api/v1/blood-requests/")) {
       if (homeMode === "offline") return res.destroy();
       if (homeMode === "slow") await new Promise((resolve) => setTimeout(resolve, 2000));

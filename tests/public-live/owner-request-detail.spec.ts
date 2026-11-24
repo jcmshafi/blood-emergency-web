@@ -24,7 +24,7 @@ test("live owner detail agrees with the protected workspace endpoint", async ({ 
     await expect(page.locator("dt", { hasText: new RegExp(`^${label}$`) }).locator("+ dd")).toHaveText(value);
   }
   if (!data.assignments.length) await expect(page.getByText("No donor assignments yet", { exact: true })).toBeVisible();
-  else await expect(page.getByRole("heading", { level: 3 })).toHaveText(data.assignments.map(row => row.donor.name));
+  else await expect(page.locator('section[aria-labelledby="donor-assignments"]').getByRole("heading", { level: 3 })).toHaveText(data.assignments.map(row => row.donor.name));
   for (const width of [360, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
