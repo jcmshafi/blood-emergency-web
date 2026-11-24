@@ -17,8 +17,8 @@ links back to My requests and to the public view. Metadata is generic and noinde
 nofollow. Loading has an accessible skeleton; the inherited error boundary retries
 the same URL. Invalid/missing/deleted/foreign request IDs show the same unavailable
 view; 401 uses session recovery and 403 hides private content with a login action.
-Wrong roles return to their own workspace. Editing, matching and mutation controls
-belong to later checkpoints and are not displayed here.
+Wrong roles return to their own workspace. Since 4C.2, Edit request links to the
+protected editing form. Matching and other mutation controls belong to later checkpoints.
 
 ## Manual test
 

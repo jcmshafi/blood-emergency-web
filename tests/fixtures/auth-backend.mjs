@@ -1,6 +1,7 @@
 import http from "node:http";
 const calls = [];
 const requestQueries = [];
+const edits = {};
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -8,6 +9,19 @@ http
   .createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; return res.end("{}"); }
+    if (req.method === "PATCH" && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
+      let text = ""; for await (const chunk of req) text += chunk;
+      const body = JSON.parse(text); calls.push({ path: req.url, method: "PATCH", body });
+      const id = req.url.split("/").at(-1);
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const status = token !== "recipient-access" ? 403 : homeMode === "edit-field" ? 400 : homeMode === "error" ? 503 : 200;
+      res.statusCode = status;
+      if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Update rejected", errors: status === 400 ? [{ field: "body.contactNumber", message: "Check this contact number" }] : [] }));
+      await new Promise(resolve => setTimeout(resolve, 350));
+      edits[id] = { ...edits[id], ...body };
+      return res.end(JSON.stringify({ success: true, message: "Updated", data: { id, requester: { password: "never-expose" } } }));
+    }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
     if (req.url?.startsWith("/__home-mode/")) {
@@ -83,7 +97,7 @@ http
       const empty = homeMode === "empty" || token === "recipient-second";
       let result = empty ? [] : [0, 1, 2].map(index => ({
         id: `550e8400-e29b-41d4-a716-44665544000${index}`,
-        patientName: `Owned patient ${index + 1}`, bloodGroup: "O_POSITIVE",
+        patientName: edits[`550e8400-e29b-41d4-a716-44665544000${index}`]?.patientName ?? `Owned patient ${index + 1}`, bloodGroup: "O_POSITIVE",
         unitsNeeded: 2, unitsFulfilled: 0, hospitalName: "Owned hospital", hospitalAddress: "Dhaka",
         urgency: "URGENT", status: "OPEN", createdAt: "2026-11-18T00:00:00.000Z", updatedAt: "2026-11-18T00:00:00.000Z",
       }));
@@ -126,7 +140,7 @@ http
         hospitalName: "Owned hospital", hospitalAddress: "Dhaka", latitude: 0, longitude: 90.41,
         urgency: "URGENT", status: ["OPEN", "MATCHED", "FULFILLED", "CANCELLED"][index],
         contactNumber: "PRIVATE-OWNER-CONTACT", notes: "Private request note", createdAt: timestamp, updatedAt: timestamp,
-        requester: { password: "never-expose" },
+        ...edits[id], requester: { password: "never-expose" },
         assignments: homeMode === "empty" ? [] : ["ASSIGNED", "COMPLETED", "CANCELLED"].map((status, i) => ({
           id: `750e8400-e29b-41d4-a716-44665544000${i}`, donorId: `850e8400-e29b-41d4-a716-44665544000${i}`,
           status, notes: i === 0 ? "Private assignment note" : null, completedAt: i === 1 ? timestamp : null,

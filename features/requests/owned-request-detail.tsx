@@ -26,6 +26,7 @@ export function OwnedRequestDetail({ request }: { request: OwnedRequest }) {
         <StatusBadge label={`${label(request.urgency)} priority`} tone={request.urgency === "NORMAL" ? "neutral" : "danger"} />
       </div>
       <p className="mt-4 text-sm leading-6 text-muted-foreground">Contact information, coordinates, notes and donor assignments are visible only in authorised workspaces.</p>
+      <Link href={`/recipient/requests/${request.id}/edit`} className={buttonVariants({ variant: "outline", className: "mt-4" })}>Edit request</Link>
     </header>
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <section aria-labelledby="request-information" className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
