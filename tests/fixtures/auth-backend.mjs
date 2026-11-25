@@ -2,8 +2,15 @@ import http from "node:http";
 const calls = [];
 const requestQueries = [];
 const historyQueries = [];
+const donorEdits = {};
+const donorPatches = [];
 const edits = {};
 const profileEdits = {};
+const donorBase = (token) => ({
+  bloodGroup: token === "donor-empty" ? null : "O_POSITIVE", isAvailable: true, lastDonationDate: null, totalDonations: 0,
+  phone: token === "donor-empty" ? null : "01711111111", address: token === "donor-empty" ? null : "Dhanmondi, Dhaka",
+  latitude: token === "donor-empty" ? null : 23.75, longitude: token === "donor-empty" ? null : 90.37,
+});
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -23,7 +30,7 @@ http
       if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
       return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
     }
-    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; return res.end("{}"); }
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
@@ -38,6 +45,7 @@ http
       return res.end(JSON.stringify({ success: true, message: "Updated", data: { id, requester: { password: "never-expose" } } }));
     }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
+    if (req.url === "/__donor-patches") return res.end(JSON.stringify(donorPatches));
     if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
     if (req.url?.startsWith("/__home-mode/")) {
@@ -326,6 +334,18 @@ http
         refreshToken: body.refreshToken,
       });
     }
+    if (req.method === "PATCH" && req.url === "/api/v1/users/donor-profile") {
+      const patch = body;
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      donorPatches.push(patch);
+      if (!["donor-access", "donor-empty"].includes(token)) { res.statusCode = 403; return res.end(JSON.stringify({ success: false, message: "Only donors can manage a donor profile", errors: [] })); }
+      await new Promise(resolve => setTimeout(resolve, 600));
+      if (homeMode === "donor-profile-error") { res.statusCode = 503; return res.end(JSON.stringify({ success: false, message: "Unavailable" })); }
+      if (homeMode === "donor-profile-denied") { res.statusCode = 403; return res.end(JSON.stringify({ success: false, message: "Access denied", errors: [] })); }
+      if (homeMode === "donor-profile-field") { res.statusCode = 400; return res.end(JSON.stringify({ success: false, message: "Validation Error", errors: [{ field: "body.latitude", message: "Latitude is outside the supported area" }] })); }
+      donorEdits[token] = { ...donorEdits[token], ...patch };
+      return res.end(JSON.stringify({ success: true, message: "OK", data: { ...donorBase(token), ...donorEdits[token], userId: "never-expose" } }));
+    }
     if (req.url === "/api/v1/users/me") {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       if (token === "fixture-blocked") return send(null, 403);
@@ -353,7 +373,7 @@ http
         role,
         status: "ACTIVE",
         password: "never-expose",
-        donorProfile: { private: true },
+        donorProfile: token?.startsWith("donor-") ? { ...donorBase(token), ...donorEdits[token] } : { private: true },
       });
     }
     send(null, 404);
