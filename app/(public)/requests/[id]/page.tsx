@@ -12,6 +12,7 @@ import {
 } from "@/features/requests/contracts";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { AcceptRequest } from "@/features/donations/accept-request";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -39,7 +40,7 @@ export async function generateMetadata({
   };
 }
 
-async function NextAction({ id, open }: { id: string; open: boolean }) {
+async function NextAction({ id, open, acceptable }: { id: string; open: boolean; acceptable: boolean }) {
   const returnTo = encodeURIComponent(`/requests/${id}`);
   let session;
   try {
@@ -61,6 +62,16 @@ async function NextAction({ id, open }: { id: string; open: boolean }) {
     );
   if (session.state === "authenticated") {
     const role = session.user.role.toLowerCase();
+    if (session.user.role === "DONOR" && acceptable) {
+      return (
+        <div className="space-y-5">
+          <AcceptRequest requestId={id} />
+          <Link href="/donor" className={buttonVariants({ variant: "outline" })}>
+            Open donor workspace
+          </Link>
+        </div>
+      );
+    }
     return (
       <>
         <p className="mb-4 leading-7 text-muted-foreground">
@@ -120,6 +131,9 @@ export default async function RequestDetailPage({
     throw error;
   }
   const open = request.status === "OPEN";
+  // The backend decides eligibility; the form is offered only while capacity remains.
+  const acceptable =
+    (request.status === "OPEN" || request.status === "MATCHED") && request.unitsFulfilled < request.unitsNeeded;
   const date = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeZone: "Asia/Dhaka",
@@ -228,7 +242,7 @@ export default async function RequestDetailPage({
                 </p>
               }
             >
-              <NextAction id={request.id} open={open} />
+              <NextAction id={request.id} open={open} acceptable={acceptable} />
             </Suspense>
           </div>
           <p className="mt-6 border-t pt-5 text-sm leading-6 text-muted-foreground">

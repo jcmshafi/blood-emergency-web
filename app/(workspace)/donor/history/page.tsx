@@ -94,7 +94,11 @@ export default async function DonorHistoryPage({
             </p>
             <div className="grid gap-5 lg:grid-cols-2">
               {data.donations.map((donation) => (
-                <DonationCard key={donation.id} donation={donation} />
+                <DonationCard
+                  key={donation.id}
+                  donation={donation}
+                  identity={{ id: access.user.id, role: access.user.role }}
+                />
               ))}
             </div>
             <HistoryPagination controls={controls} page={page} totalPages={totalPages} />

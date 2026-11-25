@@ -6,6 +6,17 @@ const donorEdits = {};
 const donorPatches = [];
 const edits = {};
 const profileEdits = {};
+// Donor lifecycle state. Assignment ids are UUIDs like the real backend.
+const donorAssignments = [];
+const acceptCalls = [];
+const donorToken = (req) => req.headers.authorization?.replace(/^Bearer /, "");
+const historyId = (n) => `950e8400-e29b-41d4-a716-${String(n).padStart(12, "0")}`;
+const historyStatuses = ["COMPLETED", "ASSIGNED", "CANCELLED", "COMPLETED", "COMPLETED", "ASSIGNED", "COMPLETED", "CANCELLED", "COMPLETED", "ASSIGNED", "COMPLETED", "COMPLETED"];
+const baseStatus = (id) => {
+  const index = historyStatuses.findIndex((_, i) => historyId(i + 1) === id);
+  if (index >= 0) return historyStatuses[index];
+  return donorAssignments.find(row => row.id === id)?.status;
+};
 const donorBase = (token) => ({
   bloodGroup: token === "donor-empty" ? null : "O_POSITIVE", isAvailable: true, lastDonationDate: null, totalDonations: 0,
   phone: token === "donor-empty" ? null : "01711111111", address: token === "donor-empty" ? null : "Dhanmondi, Dhaka",
@@ -22,15 +33,27 @@ http
       let text = ""; for await (const chunk of req) text += chunk;
       const body = JSON.parse(text); calls.push({ path: req.url, method: req.method, body });
       const id = req.url.split("/").at(-2);
+      const token = donorToken(req);
+      const donorRow = baseStatus(id);
       const code = homeMode === "assignment-denied" ? 403 : homeMode === "assignment-field" ? 400 : homeMode === "assignment-error" ? 503 : 200;
       res.statusCode = code;
       if (code !== 200) return res.end(JSON.stringify({ success: false, message: "Assignment update rejected", errors: code === 400 ? [{ field: "body.notes", message: "Check assignment notes" }] : [] }));
+      // Donor-owned assignments are terminal once completed or cancelled (backend returns 400).
+      const current = edits[id]?.status ?? donorRow;
+      if (donorRow && current !== "ASSIGNED") {
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ success: false, message: `Donation assignment has already been ${current === "COMPLETED" ? "completed" : "cancelled"} and cannot be modified.`, errors: [] }));
+      }
       await new Promise(resolve => setTimeout(resolve, 350));
+      if (donorRow && body.status === "COMPLETED") {
+        const previous = donorEdits[token] ?? {};
+        donorEdits[token] = { ...previous, isAvailable: false, lastDonationDate: new Date().toISOString(), totalDonations: (previous.totalDonations ?? 0) + 1 };
+      }
       edits[id] = { status: body.status, notes: body.notes || "Private assignment note", completedAt: body.status === "COMPLETED" ? "2026-11-24T00:00:00.000Z" : null };
       if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
       return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
     }
-    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; return res.end("{}"); }
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; donorAssignments.length = 0; acceptCalls.length = 0; return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
@@ -46,6 +69,7 @@ http
     }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
     if (req.url === "/__donor-patches") return res.end(JSON.stringify(donorPatches));
+    if (req.url === "/__accepts") return res.end(JSON.stringify(acceptCalls));
     if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
     if (req.url?.startsWith("/__home-mode/")) {
@@ -121,9 +145,8 @@ http
       const params = new URL(req.url, "http://fixture.test").searchParams;
       historyQueries.push(Object.fromEntries(params));
       const empty = token === "donor-empty";
-      const statuses = ["COMPLETED", "ASSIGNED", "CANCELLED", "COMPLETED", "COMPLETED", "ASSIGNED", "COMPLETED", "CANCELLED", "COMPLETED", "ASSIGNED", "COMPLETED", "COMPLETED"];
-      const all = empty ? [] : statuses.map((status, index) => ({
-        id: `donation-${index + 1}`, requestId: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
+      const seeded = empty ? [] : historyStatuses.map((status, index) => ({
+        id: historyId(index + 1), requestId: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
         status, notes: null, completedAt: status === "COMPLETED" ? new Date(Date.UTC(2026, 0, index + 2)).toISOString() : null,
         createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(), updatedAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
         request: {
@@ -132,6 +155,12 @@ http
           urgency: "URGENT", status: "MATCHED", createdAt: "2026-01-01T00:00:00.000Z",
         },
       }));
+      // Newly accepted assignments (newest first) and donor-made status changes apply on top.
+      const own = donorAssignments.filter(row => row.token === token).map(row => ({ ...row, token: undefined }));
+      const all = [...own, ...seeded]
+        .map(row => (edits[row.id]?.status && baseStatus(row.id) ? { ...row, ...edits[row.id], updatedAt: "2026-11-25T00:00:00.000Z" } : row));
+      const donorState = donorEdits[token] ?? {};
+      const completedAt = donorState.lastDonationDate;
       let rows = all.filter(row => !params.get("status") || row.status === params.get("status"));
       const sortBy = params.get("sortBy") || "createdAt";
       const direction = params.get("sortOrder") === "asc" ? 1 : -1;
@@ -142,9 +171,10 @@ http
         meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) },
         summary: {
           totalDonations: count("COMPLETED"), totalAssigned: all.length, totalCompleted: count("COMPLETED"),
-          totalCancelled: count("CANCELLED"), totalActive: count("ASSIGNED"), isAvailable: !empty,
-          lastDonationDate: empty ? null : "2026-01-13T00:00:00.000Z", nextEligibleDate: empty ? null : "2026-04-13T00:00:00.000Z",
-          isEligibleNow: true, daysUntilEligible: 0,
+          totalCancelled: count("CANCELLED"), totalActive: count("ASSIGNED"), isAvailable: donorState.isAvailable ?? !empty,
+          lastDonationDate: completedAt ?? (empty ? null : "2026-01-13T00:00:00.000Z"),
+          nextEligibleDate: completedAt ? new Date(Date.parse(completedAt) + 90 * 86400000).toISOString() : empty ? null : "2026-04-13T00:00:00.000Z",
+          isEligibleNow: !completedAt, daysUntilEligible: completedAt ? 90 : 0,
         },
         donations: rows.slice((page - 1) * limit, page * limit),
       } }));
@@ -191,6 +221,40 @@ http
         summary: empty ? { total: 0, open: 0, matched: 0, fulfilled: 0, cancelled: 0 }
           : { total: 12, open: 5, matched: 2, fulfilled: 3, cancelled: 2 },
       } }));
+    }
+    if (req.method === "POST" && /^\/api\/v1\/blood-requests\/[^/]+\/accept$/.test(req.url || "")) {
+      let text = ""; for await (const chunk of req) text += chunk;
+      const body = text ? JSON.parse(text) : {};
+      const token = donorToken(req);
+      const requestId = req.url.split("/").at(-2);
+      acceptCalls.push({ requestId, ...body });
+      const reject = (code, message, errors = []) => { res.statusCode = code; return res.end(JSON.stringify({ success: false, message, errors })); };
+      if (!["donor-access", "donor-empty", "fixture-access"].includes(token)) return reject(403, "You do not have permission to access this resource");
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const modes = {
+        "accept-unavailable": [400, "You are currently marked as unavailable for donations."],
+        "accept-cooldown": [400, "Medical cooldown in effect: You last donated blood 10 days ago. You must wait 80 more days before donating again."],
+        "accept-incompatible": [400, "Your blood group (A_POSITIVE) is not biologically compatible with this request (O_POSITIVE)."],
+        "accept-closed": [409, "This blood request has already been fulfilled or closed by other donors."],
+        "accept-duplicate": [409, "You have already accepted this blood request."],
+        "accept-profile": [403, "You must set up your donor profile before accepting blood requests."],
+        "accept-error": [503, "Unavailable"],
+      };
+      if (modes[homeMode]) return reject(...modes[homeMode]);
+      if (homeMode === "accept-field") return reject(400, "Validation Error", [{ field: "body.notes", message: "Notes cannot exceed 500 characters" }]);
+      const index = [0, 1, 2, 3].find(value => requestId === `550e8400-e29b-41d4-a716-44665544000${value}`);
+      if (index === undefined) return reject(404, "Blood request not found");
+      if (index >= 2) return reject(409, "This blood request has already been fulfilled or closed by other donors.");
+      if (donorAssignments.some(row => row.token === token && row.requestId === requestId && row.status !== "CANCELLED")) return reject(409, "You have already accepted this blood request.");
+      const id = historyId(900 + donorAssignments.length);
+      const now = new Date().toISOString();
+      donorAssignments.unshift({
+        token, id, requestId, status: "ASSIGNED", notes: body.notes ?? null, completedAt: null, createdAt: now, updatedAt: now,
+        request: { id: requestId, patientName: `${["OPEN", "MATCHED"][index]} patient`, bloodGroup: "O_POSITIVE", unitsNeeded: 2, unitsFulfilled: 1,
+          hospitalName: "Preview hospital", hospitalAddress: "Dhaka", urgency: "URGENT", status: "MATCHED", createdAt: "2026-11-18T00:00:00.000Z" },
+      });
+      res.statusCode = 201;
+      return res.end(JSON.stringify({ success: true, message: "Blood request accepted", data: { id, requestId, status: "ASSIGNED", donor: { email: "never-expose", phone: "never-expose" }, request: { contactNumber: "never-expose" } } }));
     }
     if (/^\/api\/v1\/blood-requests\/[^/]+\/workspace$/.test(req.url || "")) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");

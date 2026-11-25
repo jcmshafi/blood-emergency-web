@@ -69,7 +69,7 @@ export default async function DonorOverviewPage() {
             </p>
             <div className="mt-5 grid gap-4 lg:grid-cols-2">
               {donations.map((donation) => (
-                <DonationCard key={donation.id} donation={donation} />
+                <DonationCard key={donation.id} donation={donation} identity={{ id: access.user.id, role: access.user.role }} />
               ))}
             </div>
           </>
