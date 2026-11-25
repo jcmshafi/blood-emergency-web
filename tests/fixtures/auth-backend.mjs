@@ -1,6 +1,7 @@
 import http from "node:http";
 const calls = [];
 const requestQueries = [];
+const historyQueries = [];
 const edits = {};
 const profileEdits = {};
 let homeMode = "data";
@@ -37,6 +38,7 @@ http
       return res.end(JSON.stringify({ success: true, message: "Updated", data: { id, requester: { password: "never-expose" } } }));
     }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
+    if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
     if (req.url?.startsWith("/__home-mode/")) {
       homeMode = req.url.split("/").at(-1);
@@ -95,6 +97,48 @@ http
       result = result.slice((page - 1) * limit, page * limit);
       return res.end(JSON.stringify({ success: true, message: "OK", data: {
         result, meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      } }));
+    }
+    if (req.url?.startsWith("/api/v1/donations/my-history?")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (!["fixture-access", "donor-access", "donor-empty"].includes(token)) {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ success: false, message: "Unauthorized" }));
+      }
+      if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 2000));
+      if (["error", "donor-forbidden"].includes(homeMode)) {
+        res.statusCode = homeMode === "error" ? 503 : 403;
+        return res.end(JSON.stringify({ success: false, message: "Unavailable" }));
+      }
+      const params = new URL(req.url, "http://fixture.test").searchParams;
+      historyQueries.push(Object.fromEntries(params));
+      const empty = token === "donor-empty";
+      const statuses = ["COMPLETED", "ASSIGNED", "CANCELLED", "COMPLETED", "COMPLETED", "ASSIGNED", "COMPLETED", "CANCELLED", "COMPLETED", "ASSIGNED", "COMPLETED", "COMPLETED"];
+      const all = empty ? [] : statuses.map((status, index) => ({
+        id: `donation-${index + 1}`, requestId: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
+        status, notes: null, completedAt: status === "COMPLETED" ? new Date(Date.UTC(2026, 0, index + 2)).toISOString() : null,
+        createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(), updatedAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+        request: {
+          id: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`, patientName: `History patient ${index + 1}`,
+          bloodGroup: "O_POSITIVE", unitsNeeded: 2, unitsFulfilled: 1, hospitalName: "History hospital", hospitalAddress: "Dhaka",
+          urgency: "URGENT", status: "MATCHED", createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      }));
+      let rows = all.filter(row => !params.get("status") || row.status === params.get("status"));
+      const sortBy = params.get("sortBy") || "createdAt";
+      const direction = params.get("sortOrder") === "asc" ? 1 : -1;
+      rows.sort((a, b) => ((a[sortBy] ?? "") < (b[sortBy] ?? "") ? -1 : (a[sortBy] ?? "") > (b[sortBy] ?? "") ? 1 : 0) * direction);
+      const limit = Number(params.get("limit") || 10), page = Number(params.get("page") || 1);
+      const count = status => all.filter(row => row.status === status).length;
+      return res.end(JSON.stringify({ success: true, message: "OK", data: {
+        meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) },
+        summary: {
+          totalDonations: count("COMPLETED"), totalAssigned: all.length, totalCompleted: count("COMPLETED"),
+          totalCancelled: count("CANCELLED"), totalActive: count("ASSIGNED"), isAvailable: !empty,
+          lastDonationDate: empty ? null : "2026-01-13T00:00:00.000Z", nextEligibleDate: empty ? null : "2026-04-13T00:00:00.000Z",
+          isEligibleNow: true, daysUntilEligible: 0,
+        },
+        donations: rows.slice((page - 1) * limit, page * limit),
       } }));
     }
     if (req.url?.startsWith("/api/v1/blood-requests/mine?")) {
@@ -290,6 +334,8 @@ http
         "admin-access": "ADMIN",
         "recipient-access": "RECIPIENT",
         "recipient-second": "RECIPIENT",
+        "donor-empty": "DONOR",
+        "donor-access": "DONOR",
       };
       const role = token === "fixture-access" ? authenticatedRole : roles[token];
       if (!role) return send(null, 401);
