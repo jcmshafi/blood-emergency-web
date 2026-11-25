@@ -131,6 +131,26 @@ http
         result, meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
       } }));
     }
+    if (req.url === "/api/v1/admin/dashboard-stats") {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (token !== "admin-access") {
+        res.statusCode = token ? 403 : 401;
+        return res.end(JSON.stringify({ success: false, message: token ? "Forbidden" : "Unauthorized" }));
+      }
+      if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 1500));
+      if (homeMode === "admin-stats-forbidden") { res.statusCode = 403; return res.end(JSON.stringify({ success: false, message: "Forbidden" })); }
+      if (homeMode === "error" || homeMode === "admin-stats-error") { res.statusCode = 503; return res.end(JSON.stringify({ success: false, message: "Unavailable" })); }
+      const empty = homeMode === "admin-stats-empty";
+      return res.end(JSON.stringify({ success: true, message: "OK", data: empty ? {
+        totalUsers: 3, totalDonors: 1, availableDonors: 0, totalBloodRequests: 0, activeEmergencies: 0, fulfilledRequests: 0,
+        totalDonationsCompleted: 0, totalPaymentsVolume: 0, totalSuccessfulPayments: 0, requestsByBloodGroup: {}, requestsByUrgency: {},
+      } : {
+        totalUsers: 1234, totalDonors: 456, availableDonors: 321, totalBloodRequests: 78, activeEmergencies: 12, fulfilledRequests: 40,
+        totalDonationsCompleted: 55, totalPaymentsVolume: 98765.5, totalSuccessfulPayments: 21,
+        requestsByBloodGroup: { O_POSITIVE: 30, A_POSITIVE: 20, B_NEGATIVE: 10, AB_POSITIVE: 5, O_NEGATIVE: 13, UNKNOWN_GROUP: 99 },
+        requestsByUrgency: { NORMAL: 40, URGENT: 28, CRITICAL: 10 }, passwordHash: "never-expose",
+      } }));
+    }
     if (req.url?.startsWith("/api/v1/donations/my-history?")) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       if (!["fixture-access", "donor-access", "donor-empty"].includes(token)) {
