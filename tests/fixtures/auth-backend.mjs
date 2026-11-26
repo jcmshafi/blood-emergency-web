@@ -22,6 +22,41 @@ const donorBase = (token) => ({
   phone: token === "donor-empty" ? null : "01711111111", address: token === "donor-empty" ? null : "Dhanmondi, Dhaka",
   latitude: token === "donor-empty" ? null : 23.75, longitude: token === "donor-empty" ? null : 90.37,
 });
+// Admin moderation state. User IDs are UUIDs like the real backend (except the signed-in admin).
+const adminSelf = { id: "fixture-admin", name: "Fixture", email: "fixture@example.com", role: "ADMIN" };
+const seedAdminUsers = () => [
+  { id: "fixture-admin", name: "Fixture", email: "fixture@example.com", role: "ADMIN", status: "ACTIVE" },
+  { id: "a50e8400-e29b-41d4-a716-000000000001", name: "Dana Donor", email: "dana.donor@example.test", role: "DONOR", status: "ACTIVE", token: "donor-access" },
+  { id: "a50e8400-e29b-41d4-a716-000000000002", name: "Rafi Recipient", email: "rafi@example.test", role: "RECIPIENT", status: "ACTIVE" },
+  { id: "a50e8400-e29b-41d4-a716-000000000003", name: "Bella Blocked", email: "bella@example.test", role: "DONOR", status: "BLOCKED" },
+  ...Array.from({ length: 22 }, (_, index) => ({
+    id: `a50e8400-e29b-41d4-a716-${String(index + 10).padStart(12, "0")}`,
+    name: `Member ${String(index + 1).padStart(2, "0")}`, email: `member${index + 1}@example.test`,
+    role: ["DONOR", "RECIPIENT"][index % 2], status: "ACTIVE",
+  })),
+].map((user, index) => ({ ...user, createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(), updatedAt: new Date(Date.UTC(2026, 1, index + 1)).toISOString() }));
+const seedAuditLogs = () => Array.from({ length: 26 }, (_, index) => ({
+  id: `b50e8400-e29b-41d4-a716-${String(index + 1).padStart(12, "0")}`,
+  action: index % 3 === 0 ? "USER_BLOCKED" : index % 3 === 1 ? "USER_ACTIVATED" : "BLOOD_REQUEST_DELETED",
+  resource: index % 3 === 2 ? "BloodRequest" : "User", resourceId: `a50e8400-e29b-41d4-a716-${String(index + 10).padStart(12, "0")}`,
+  details: index % 3 === 2 ? { reason: "Spam request" } : { previousStatus: index % 3 === 0 ? "ACTIVE" : "BLOCKED", newStatus: index % 3 === 0 ? "BLOCKED" : "ACTIVE", reason: `Seed reason ${index + 1}`, targetUserEmail: `member${index + 1}@example.test`, targetUserRole: "DONOR", internalNote: "never-expose" },
+  ipAddress: "10.0.0.1", createdAt: new Date(Date.UTC(2026, 2, index + 1, 9, 30)).toISOString(), user: adminSelf,
+}));
+let adminUsers = seedAdminUsers();
+let auditLogs = seedAuditLogs();
+const adminQueries = [];
+const adminModerations = [];
+const blockedTokens = new Set();
+const resetAdmin = () => { adminUsers = seedAdminUsers(); auditLogs = seedAuditLogs(); adminQueries.length = 0; adminModerations.length = 0; blockedTokens.clear(); };
+const pageOf = (rows, params, defaultLimit) => {
+  const limit = Number(params.get("limit") || defaultLimit), page = Number(params.get("page") || 1);
+  return { meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) }, result: rows.slice((page - 1) * limit, page * limit) };
+};
+const sortRows = (rows, params, fields) => {
+  const sortBy = fields.includes(params.get("sortBy")) ? params.get("sortBy") : "createdAt";
+  const direction = params.get("sortOrder") === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => ((a[sortBy] < b[sortBy] ? -1 : a[sortBy] > b[sortBy] ? 1 : 0) * direction) || a.id.localeCompare(b.id));
+};
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -29,6 +64,11 @@ http
   .createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/health") return res.end("{}");
+    // Like the real auth middleware: a blocked account is refused on every protected call, even with a valid token.
+    if (req.url?.startsWith("/api/v1/") && blockedTokens.has(req.headers.authorization?.replace(/^Bearer /, ""))) {
+      res.statusCode = 403;
+      return res.end(JSON.stringify({ success: false, message: "Your account has been blocked", errors: [] }));
+    }
     if (req.method === "PATCH" && req.url?.startsWith("/api/v1/donations/")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = JSON.parse(text); calls.push({ path: req.url, method: req.method, body });
@@ -53,7 +93,7 @@ http
       if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
       return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
     }
-    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; donorAssignments.length = 0; acceptCalls.length = 0; return res.end("{}"); }
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; donorAssignments.length = 0; acceptCalls.length = 0; resetAdmin(); return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
@@ -69,6 +109,8 @@ http
     }
     if (req.url === "/__calls") return res.end(JSON.stringify(calls));
     if (req.url === "/__donor-patches") return res.end(JSON.stringify(donorPatches));
+    if (req.url === "/__admin-queries") return res.end(JSON.stringify(adminQueries));
+    if (req.url === "/__admin-moderations") return res.end(JSON.stringify(adminModerations));
     if (req.url === "/__accepts") return res.end(JSON.stringify(acceptCalls));
     if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
@@ -150,6 +192,56 @@ http
         requestsByBloodGroup: { O_POSITIVE: 30, A_POSITIVE: 20, B_NEGATIVE: 10, AB_POSITIVE: 5, O_NEGATIVE: 13, UNKNOWN_GROUP: 99 },
         requestsByUrgency: { NORMAL: 40, URGENT: 28, CRITICAL: 10 }, passwordHash: "never-expose",
       } }));
+    }
+    if (req.method === "GET" && /^\/api\/v1\/admin\/(users|audit-logs)\?/.test(req.url || "")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const users = req.url.startsWith("/api/v1/admin/users");
+      const deny = (code, message) => { res.statusCode = code; return res.end(JSON.stringify({ success: false, message })); };
+      if (token !== "admin-access") return deny(token ? 403 : 401, token ? "Forbidden" : "Unauthorized");
+      if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 1500));
+      if (homeMode === "admin-list-forbidden") return deny(403, "Forbidden");
+      if (homeMode === "admin-list-error") return deny(503, "Unavailable");
+      const params = new URL(req.url, "http://fixture.test").searchParams;
+      adminQueries.push({ path: users ? "users" : "audit-logs", ...Object.fromEntries(params) });
+      if (users) {
+        const term = (params.get("searchTerm") || "").toLowerCase();
+        let rows = adminUsers.filter(user => (!params.get("role") || user.role === params.get("role")) && (!params.get("status") || user.status === params.get("status"))
+          && (!term || [user.name, user.email].some(value => value.toLowerCase().includes(term))));
+        rows = sortRows(rows, params, ["createdAt", "updatedAt", "name", "email", "role", "status"]);
+        const data = pageOf(rows, params, 10);
+        data.result = data.result.map(user => ({ ...user, token: undefined, password: "never-expose", donorProfile: { private: "never-expose" } }));
+        return res.end(JSON.stringify({ success: true, message: "OK", data }));
+      }
+      const contains = (value, term) => !term || value.toLowerCase().includes(term.toLowerCase());
+      let rows = auditLogs.filter(log => contains(log.action, params.get("action")) && contains(log.resource, params.get("resource")));
+      rows = sortRows(rows, params, ["createdAt", "action", "resource"]);
+      return res.end(JSON.stringify({ success: true, message: "OK", data: pageOf(rows, params, 20) }));
+    }
+    if (req.method === "PATCH" && /^\/api\/v1\/admin\/users\/[^/]+\/status$/.test(req.url || "")) {
+      let text = ""; for await (const chunk of req) text += chunk;
+      const body = text ? JSON.parse(text) : {};
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const reject = (code, message, errors = []) => { res.statusCode = code; return res.end(JSON.stringify({ success: false, message, errors })); };
+      if (token !== "admin-access") return reject(token ? 403 : 401, token ? "Forbidden" : "Unauthorized");
+      adminModerations.push({ id: req.url.split("/").at(-2), ...body });
+      await new Promise(resolve => setTimeout(resolve, 350));
+      if (homeMode === "admin-moderate-error") return reject(503, "Unavailable");
+      if (homeMode === "admin-moderate-denied") return reject(403, "Access denied");
+      if (homeMode === "admin-moderate-field") return reject(400, "Validation Error", [{ field: "body.reason", message: "Reason is not allowed here" }]);
+      const target = adminUsers.find(user => user.id === req.url.split("/").at(-2));
+      if (!target) return reject(404, "Target user not found or deleted");
+      if (target.id === "fixture-admin" && body.status === "BLOCKED") return reject(400, "Admins are not permitted to block their own active account");
+      const previousStatus = target.status;
+      target.status = body.status;
+      target.updatedAt = new Date().toISOString();
+      if (target.token) { if (body.status === "BLOCKED") blockedTokens.add(target.token); else blockedTokens.delete(target.token); }
+      auditLogs.unshift({
+        id: `b50e8400-e29b-41d4-a716-${String(900 + auditLogs.length).padStart(12, "0")}`,
+        action: body.status === "BLOCKED" ? "USER_BLOCKED" : "USER_ACTIVATED", resource: "User", resourceId: target.id,
+        details: { previousStatus, newStatus: body.status, reason: body.reason || "Administrative moderation action", targetUserEmail: target.email, targetUserRole: target.role, internalNote: "never-expose" },
+        ipAddress: "127.0.0.1", createdAt: new Date().toISOString(), user: adminSelf,
+      });
+      return res.end(JSON.stringify({ success: true, message: "OK", data: { ...target, token: undefined, password: "never-expose", donorProfile: { private: "never-expose" } } }));
     }
     if (req.url?.startsWith("/api/v1/donations/my-history?")) {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
@@ -433,6 +525,7 @@ http
     if (req.url === "/api/v1/users/me") {
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       if (token === "fixture-blocked") return send(null, 403);
+      if (blockedTokens.has(token)) return send(null, 403);
       const roles = {
         "fixture-access": "DONOR",
         "admin-access": "ADMIN",
