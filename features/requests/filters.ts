@@ -77,7 +77,8 @@ export function requestListParams(controls: RequestControls, page = 1) {
   if (page > 1) params.set("page", String(page));
   return params;
 }
-export function requestListHref(controls: RequestControls, page = 1, basePath: "/requests" | "/recipient/requests" = "/requests") {
+export type ListBasePath = "/requests" | "/recipient/requests" | "/admin/requests";
+export function requestListHref(controls: RequestControls, page = 1, basePath: ListBasePath = "/requests") {
   const query = requestListParams(controls, page).toString();
   return query ? `${basePath}?${query}` : basePath;
 }

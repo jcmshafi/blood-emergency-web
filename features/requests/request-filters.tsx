@@ -20,13 +20,14 @@ import {
   requestListParams,
   requestControlsSchema,
   type RequestControls,
+  type ListBasePath,
 } from "./filters";
 
 const selectClass =
   "h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base";
 const subscribeToHydration = () => () => {};
 
-export function RequestFiltersForm({ basePath = "/requests" }: { basePath?: "/requests" | "/recipient/requests" }) {
+export function RequestFiltersForm({ basePath = "/requests" }: { basePath?: ListBasePath }) {
   "use no memo"; // RHF registration must rerun after URL-driven reset.
   const ready = useSyncExternalStore(
     subscribeToHydration,

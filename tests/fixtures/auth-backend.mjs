@@ -99,7 +99,7 @@ http
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
       const id = req.url.split("/").at(-1);
       const token = req.headers.authorization?.replace(/^Bearer /, "");
-      const status = token !== "recipient-access" || homeMode === "action-denied" ? 403 : homeMode === "edit-field" ? 400 : homeMode === "error" ? 503 : 200;
+      const status = !["recipient-access", "admin-access"].includes(token) || homeMode === "action-denied" ? 403 : homeMode === "edit-field" ? 400 : homeMode === "error" ? 503 : 200;
       res.statusCode = status;
       if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Update rejected", errors: status === 400 ? [{ field: "body.contactNumber", message: "Check this contact number" }] : [] }));
       await new Promise(resolve => setTimeout(resolve, 350));
@@ -151,6 +151,7 @@ http
           patientName: `${status} patient`, status,
         }));
       }
+      result = result.filter((row) => !edits[row.id]?.deleted).map((row) => (edits[row.id]?.patientName ? { ...row, patientName: edits[row.id].patientName } : row));
       result = result.filter((row) => {
         for (const key of ["bloodGroup", "urgency", "status"]) {
           if (params.get(key) && row[key] !== params.get(key)) return false;
@@ -372,7 +373,7 @@ http
       const token = req.headers.authorization?.replace(/^Bearer /, "");
       const id = req.url.split("/").at(-2);
       const index = [0, 1, 2, 3].find(value => id === `550e8400-e29b-41d4-a716-44665544000${value}`);
-      const status = homeMode === "error" ? 503 : homeMode === "recipient-forbidden" ? 403 : token !== "recipient-access" || index === undefined || edits[id]?.deleted ? 404 : 200;
+      const status = homeMode === "error" ? 503 : homeMode === "recipient-forbidden" ? 403 : !["recipient-access", "admin-access"].includes(token) || index === undefined || edits[id]?.deleted ? 404 : 200;
       if (homeMode === "slow") await new Promise(resolve => setTimeout(resolve, 1500));
       res.statusCode = status;
       if (status !== 200) return res.end(JSON.stringify({ success: false, message: "Request unavailable" }));

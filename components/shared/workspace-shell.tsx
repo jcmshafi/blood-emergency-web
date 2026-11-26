@@ -43,7 +43,7 @@ export async function WorkspaceShell({
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:items-start md:py-10">
         <WorkspaceNavigation
           role={role}
-          enabledPaths={role === "RECIPIENT" ? ["/recipient", "/recipient/requests", "/recipient/profile"] : role === "DONOR" ? ["/donor", "/donor/history", "/donor/profile"] : ["/admin", "/admin/users", "/admin/audit-logs"]}
+          enabledPaths={role === "RECIPIENT" ? ["/recipient", "/recipient/requests", "/recipient/profile"] : role === "DONOR" ? ["/donor", "/donor/history", "/donor/profile"] : ["/admin", "/admin/users", "/admin/requests", "/admin/audit-logs"]}
         />
         <div className="min-w-0 flex-1">{children}</div>
       </div>

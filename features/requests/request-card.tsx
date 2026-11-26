@@ -1,3 +1,4 @@
+import type { RequestContext } from "./context";
 import Link from "next/link";
 import { MapPin, ArrowRight } from "lucide-react";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -11,7 +12,8 @@ const statuses = {
   CANCELLED: { label: "Cancelled", tone: "neutral" },
 } as const;
 
-export function RequestCard({ request, owned = false }: { request: PublicRequest; owned?: boolean }) {
+export function RequestCard({ request, owned = false, context }: { request: PublicRequest; owned?: boolean; context?: RequestContext }) {
+  const manage = owned || Boolean(context);
   const status = statuses[request.status];
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-6 shadow-sm">
@@ -67,12 +69,12 @@ export function RequestCard({ request, owned = false }: { request: PublicRequest
         </time>
       </p>
       <Link
-        href={owned ? `/recipient/requests/${request.id}` : `/requests/${request.id}`}
+        href={context ? `${context.base}/${request.id}` : owned ? `/recipient/requests/${request.id}` : `/requests/${request.id}`}
         className={buttonVariants({ variant: "outline", className: "mb-3" })}
       >
-        {owned ? "View my request" : "View request details"}
+        {context && !context.owner ? "Manage request" : owned ? "View my request" : "View request details"}
       </Link>
-      {owned ? null : request.status === "OPEN" ? (
+      {manage ? null : request.status === "OPEN" ? (
         <Link
           href="/login?returnTo=%2Fdonor"
           className={buttonVariants({

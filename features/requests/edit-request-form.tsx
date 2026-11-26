@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { recipientContext, type RequestContext } from "./context";
 import { createRequestSchema, createdRequestSchema, type CreateRequestValues } from "./create-contract";
 import { bloodGroupLabels } from "./contracts";
 import { browserApi } from "@/lib/api/browser";
@@ -18,14 +19,14 @@ const labels = {
 const fields = Object.keys(labels) as (keyof CreateRequestValues)[];
 const subscribe = () => () => {};
 
-export function EditRequestForm({ id, initialValues }: { id: string; initialValues: CreateRequestValues }) {
+export function EditRequestForm({ id, initialValues, context = recipientContext }: { id: string; initialValues: CreateRequestValues; context?: RequestContext }) {
   "use no memo";
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const lock = useRef(false);
   const [message, setMessage] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [saved, setSaved] = useState(false);
-  const detail = `/recipient/requests/${id}`;
+  const detail = `${context.base}/${id}`;
   const form = useForm<CreateRequestValues>({ resolver: zodResolver(createRequestSchema), defaultValues: initialValues });
   async function submit(values: CreateRequestValues) {
     if (lock.current) return;
@@ -34,7 +35,7 @@ export function EditRequestForm({ id, initialValues }: { id: string; initialValu
     lock.current = true;
     setMessage("");
     try {
-      await browserApi(`/blood-requests/${id}`, createdRequestSchema, { method: "PATCH", body: payload });
+      await browserApi(`${context.api}/${id}`, createdRequestSchema, { method: "PATCH", body: payload });
       setSaved(true);
       // A fresh document also discards prefetched private detail/list snapshots.
       window.location.assign(detail);
@@ -66,7 +67,7 @@ export function EditRequestForm({ id, initialValues }: { id: string; initialValu
       <p className="mt-6 text-sm text-muted-foreground">Patient and hospital information appears publicly. Contact details, coordinates and notes stay in authorised workspaces.</p>
     </section>
     {message && <p role="alert" className="rounded-lg border border-destructive p-4 text-sm">{message}</p>}
-    {saved && <p role="status">Changes saved. Opening your request...</p>}
+    {saved && <p role="status">Changes saved. Opening the request...</p>}
     <div className="flex flex-wrap gap-3">
       <Button type="submit" disabled={!hydrated || pending || uncertain}>{pending ? "Saving changes..." : "Save changes"}</Button>
       {uncertain ? <a href={detail} className={buttonVariants({ variant: "outline" })}>Check current request</a> : !pending && <Link href={detail} className={buttonVariants({ variant: "outline" })}>Cancel editing</Link>}

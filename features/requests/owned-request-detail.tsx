@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { RequestActions } from "./request-actions";
 import { AssignmentActions } from "./assignment-actions";
+import { recipientContext, type RequestContext } from "./context";
 
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 const label = (value: string) => value.charAt(0) + value.slice(1).toLowerCase();
@@ -17,18 +18,18 @@ function DateValue({ value }: { value: string }) {
   return <time dateTime={value}>{date.format(new Date(value))}</time>;
 }
 
-export function OwnedRequestDetail({ request, matching }: { request: OwnedRequest; matching?: ReactNode }) {
+export function OwnedRequestDetail({ request, matching, context = recipientContext }: { request: OwnedRequest; matching?: ReactNode; context?: RequestContext }) {
   return <main className="space-y-7">
-    <Link href="/recipient/requests" className="text-sm font-semibold text-primary underline underline-offset-4">Back to My requests</Link>
+    <Link href={context.base} className="text-sm font-semibold text-primary underline underline-offset-4">Back to {context.listLabel}</Link>
     <header>
-      <p className="text-sm font-semibold text-primary">Your blood request</p>
+      <p className="text-sm font-semibold text-primary">{context.owner ? "Your blood request" : "Blood request"}</p>
       <h1 className="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">{request.patientName}</h1>
       <div className="mt-4 flex flex-wrap gap-2">
         <StatusBadge label={label(request.status)} tone={request.status === "FULFILLED" ? "success" : request.status === "OPEN" ? "info" : "neutral"} />
         <StatusBadge label={`${label(request.urgency)} priority`} tone={request.urgency === "NORMAL" ? "neutral" : "danger"} />
       </div>
       <p className="mt-4 text-sm leading-6 text-muted-foreground">Contact information, coordinates, notes and donor assignments are visible only in authorised workspaces.</p>
-      <Link href={`/recipient/requests/${request.id}/edit`} className={buttonVariants({ variant: "outline", className: "mt-4" })}>Edit request</Link>
+      <Link href={`${context.base}/${request.id}/edit`} className={buttonVariants({ variant: "outline", className: "mt-4" })}>Edit request</Link>
     </header>
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <section aria-labelledby="request-information" className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
@@ -69,10 +70,10 @@ export function OwnedRequestDetail({ request, matching }: { request: OwnedReques
           <Detail name="Completed">{assignment.completedAt ? <DateValue value={assignment.completedAt} /> : "Not completed"}</Detail>
           <Detail name="Assignment notes">{assignment.notes || "No notes provided."}</Detail>
         </dl>
-        {assignment.status === "ASSIGNED" && <AssignmentActions requestId={request.id} assignmentId={assignment.id} />}
-      </li>)}</ul> : <EmptyState title="No donor assignments yet" description="Donors who accept your request will appear here with their assignment status." />}
+        {context.owner && assignment.status === "ASSIGNED" && <AssignmentActions requestId={request.id} assignmentId={assignment.id} />}
+      </li>)}</ul> : <EmptyState title="No donor assignments yet" description="Donors who accept the request will appear here with their assignment status." />}
     </section>
     {matching}
-    <RequestActions id={request.id} cancelled={request.status === "CANCELLED"} />
+    <RequestActions id={request.id} cancelled={request.status === "CANCELLED"} context={context} />
   </main>;
 }

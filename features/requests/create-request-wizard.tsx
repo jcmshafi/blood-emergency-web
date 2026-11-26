@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { recipientContext, type RequestContext } from "./context";
 import { createRequestSchema, createdRequestSchema, type CreateRequestValues } from "./create-contract";
 import { bloodGroupLabels } from "./contracts";
 import { browserApi } from "@/lib/api/browser";
@@ -20,7 +21,7 @@ const labels: Record<keyof CreateRequestValues, string> = {
   hospitalName: "Hospital name", hospitalAddress: "Hospital address", latitude: "Latitude", longitude: "Longitude", contactNumber: "Contact number", notes: "Notes",
 };
 
-export function CreateRequestWizard() {
+export function CreateRequestWizard({ context = recipientContext }: { context?: RequestContext }) {
   "use no memo";
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -41,7 +42,7 @@ export function CreateRequestWizard() {
     lock.current = true;
     setMessage("");
     try {
-      const result = await browserApi("/blood-requests", createdRequestSchema, { method: "POST", body: values });
+      const result = await browserApi(context.api, createdRequestSchema, { method: "POST", body: values });
       setCreated(result.data.id);
       router.refresh();
     } catch (error) {
@@ -57,14 +58,14 @@ export function CreateRequestWizard() {
         lock.current = false;
       } else {
         setUncertain(true);
-        setMessage("We could not confirm the result. Check My requests before starting another request to avoid a duplicate.");
+        setMessage(`We could not confirm the result. Check ${context.listLabel} before starting another request to avoid a duplicate.`);
       }
     }
   }
   if (created) return <section className="space-y-5 rounded-2xl border bg-card p-6" role="status">
     <h2 className="text-2xl font-bold">Request created</h2>
-    <p>Your request has been saved. You can find it in My requests.</p>
-    <div className="flex flex-wrap gap-3"><Link className={buttonVariants()} href={`/recipient/requests/${created}`}>View my request</Link><Link className={buttonVariants({ variant: "outline" })} href="/recipient/requests">My requests</Link></div>
+    <p>The request has been saved. You can find it in {context.listLabel}.</p>
+    <div className="flex flex-wrap gap-3"><Link className={buttonVariants()} href={`${context.base}/${created}`}>{context.owner ? "View my request" : "View request"}</Link><Link className={buttonVariants({ variant: "outline" })} href={context.base}>{context.listLabel}</Link></div>
   </section>;
   const pending = form.formState.isSubmitting;
   return <form noValidate onSubmit={event => {
@@ -87,7 +88,7 @@ export function CreateRequestWizard() {
     <div className="flex flex-wrap gap-3">
       {step > 0 && <Button type="button" variant="outline" disabled={pending || uncertain} onClick={() => move(step - 1)}>Back</Button>}
       <Button type="submit" disabled={pending || uncertain}>{pending ? "Creating request..." : step === 2 ? "Create request" : "Continue"}</Button>
-      <Link className={buttonVariants({ variant: "outline" })} href="/recipient/requests">{uncertain ? "Check My requests" : "Cancel"}</Link>
+      <Link className={buttonVariants({ variant: "outline" })} href={context.base}>{uncertain ? `Check ${context.listLabel}` : "Cancel"}</Link>
     </div>
   </form>;
 }

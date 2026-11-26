@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { requestListHref, type RequestControls } from "./filters";
+import { requestListHref, type ListBasePath, type RequestControls } from "./filters";
 
 export function RequestPagination({
   controls,
@@ -11,7 +11,7 @@ export function RequestPagination({
   controls: RequestControls;
   page: number;
   totalPages: number;
-  basePath?: "/requests" | "/recipient/requests";
+  basePath?: ListBasePath;
 }) {
   if (totalPages < 2) return null;
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
