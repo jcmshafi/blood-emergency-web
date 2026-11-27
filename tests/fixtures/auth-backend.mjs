@@ -60,7 +60,25 @@ const sortRows = (rows, params, fields) => {
 // Stripe checkout fixture: attempts are idempotent per token + key like the real backend.
 const paymentCalls = [];
 const paymentAttempts = new Map();
-const resetPayments = () => { paymentCalls.length = 0; paymentAttempts.clear(); };
+// Stored payment records (7B). recipient-access owns all of them; #5 is a legacy bKash row.
+const paymentId = (n) => `d50e8400-e29b-41d4-a716-${String(n).padStart(12, "0")}`;
+const paymentOverrides = {};
+const paymentQueries = [];
+const paymentCancels = [];
+const paymentRecords = () => Array.from({ length: 12 }, (_, index) => {
+  const n = index + 1;
+  const status = ["PENDING", "COMPLETED", "FAILED", "CANCELLED"][index] ?? "COMPLETED";
+  const legacy = n === 5;
+  return {
+    id: paymentId(n), requestId: "550e8400-e29b-41d4-a716-446655440000", status: paymentOverrides[paymentId(n)] ?? status,
+    paymentMethod: legacy ? "BKASH" : "STRIPE", currency: "BDT", amountMinor: n * 10000, amount: `${n * 100}.00`,
+    paymentId: legacy ? "BKASH_LEGACY" : `cs_test_REC${n}`, transactionId: status === "COMPLETED" ? (legacy ? "TRX-LEGACY" : `pi_REC${n}`) : null,
+    failureReason: status === "FAILED" ? "Checkout session expired" : null,
+    createdAt: new Date(Date.UTC(2026, 10, n, 6)).toISOString(),
+    request: { id: "550e8400-e29b-41d4-a716-446655440000", bloodGroup: "O_POSITIVE", hospitalName: `Payment hospital ${n}`, patientName: "Payment patient" },
+  };
+});
+const resetPayments = () => { paymentCalls.length = 0; paymentAttempts.clear(); paymentQueries.length = 0; paymentCancels.length = 0; for (const key of Object.keys(paymentOverrides)) delete paymentOverrides[key]; };
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -116,6 +134,9 @@ http
     if (req.url === "/__admin-queries") return res.end(JSON.stringify(adminQueries));
     if (req.url === "/__admin-moderations") return res.end(JSON.stringify(adminModerations));
     if (req.url === "/__payments") return res.end(JSON.stringify(paymentCalls));
+    if (req.url === "/__payment-queries") return res.end(JSON.stringify(paymentQueries));
+    if (req.url === "/__payment-cancels") return res.end(JSON.stringify(paymentCancels));
+    if (req.url?.startsWith("/__payment-status/")) { const [id, status] = req.url.split("/").slice(2); paymentOverrides[id] = status; return res.end("{}"); }
     if (req.url === "/__accepts") return res.end(JSON.stringify(acceptCalls));
     if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
@@ -343,6 +364,34 @@ http
     if (req.url?.startsWith("/__stripe/checkout")) {
       res.setHeader("Content-Type", "text/html");
       return res.end("<!doctype html><title>Stripe test checkout</title><h1>Stripe test checkout</h1>");
+    }
+    if (/^\/api\/v1\/payments\/(mine\?|[0-9a-f-]{36}(\/cancel)?$)/.test(req.url || "")) {
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const reply = (code, data, message = "OK") => { res.statusCode = code; return res.end(JSON.stringify(code < 400 ? { success: true, message, data } : { success: false, message, errors: [] })); };
+      if (!["recipient-access", "recipient-second", "admin-access"].includes(token)) return reply(token ? 403 : 401, null, "Denied");
+      if (homeMode === "pay-history-error") return reply(503, null, "Unavailable");
+      const url = new URL(req.url, "http://fixture.test");
+      const own = token === "recipient-access" ? paymentRecords() : [];
+      if (url.pathname.endsWith("/mine")) {
+        const params = url.searchParams;
+        paymentQueries.push(Object.fromEntries(params));
+        let rows = homeMode === "pay-history-empty" ? [] : own.filter(row => !params.get("status") || row.status === params.get("status"));
+        rows = sortRows(rows, params, ["createdAt", "amountMinor", "status"]);
+        const limit = Number(params.get("limit")), page = Number(params.get("page"));
+        return reply(200, { meta: { page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) }, result: rows.slice((page - 1) * limit, page * limit).map(row => ({ ...row, payerId: "never-expose" })) });
+      }
+      const id = url.pathname.split("/")[4];
+      const row = paymentRecords().find(item => item.id === id);
+      if (!row) return reply(404, null, "Payment record not found");
+      if (token !== "admin-access" && !own.some(item => item.id === id)) return reply(403, null, "You do not have permission to view this payment record");
+      if (req.method === "POST") {
+        paymentCancels.push({ id, token });
+        if (homeMode === "pay-cancel-outage") return reply(502, null, "Gateway unavailable");
+        // Like the backend: a session Stripe reports as paid is completed, never cancelled.
+        if (row.status === "PENDING") paymentOverrides[id] = homeMode === "pay-cancel-paid" ? "COMPLETED" : "CANCELLED";
+        return reply(200, { outcome: "x", payment: { ...paymentRecords().find(item => item.id === id), payerId: "never-expose" } });
+      }
+      return reply(200, { ...row, payer: { email: "never-expose@example.com" }, payerId: "never-expose" });
     }
     if (req.method === "POST" && req.url === "/api/v1/payments/stripe/checkout") {
       let text = ""; for await (const chunk of req) text += chunk;
