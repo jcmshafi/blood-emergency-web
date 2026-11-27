@@ -4,7 +4,14 @@ A Next.js web app that connects blood recipients with donors during emergencies.
 
 It consumes the Express REST API in the companion backend project (`server/`). See the backend README for API setup and the endpoint reference.
 
-**Live frontend URL:** not added yet.
+## Live demo
+
+| | URL |
+| --- | --- |
+| **Frontend** | [https://blood-emergency-web.vercel.app](https://blood-emergency-web.vercel.app) |
+| **Backend API** | [https://blood-donation-one-ecru.vercel.app](https://blood-donation-one-ecru.vercel.app) |
+
+Open the [login page](https://blood-emergency-web.vercel.app/login) and use a one-click **demo login** button, or see [demo accounts](#demo-accounts).
 
 ---
 
@@ -152,7 +159,7 @@ The login page has a one-click button for each role. These are the backend's **s
 | Donor | `donor@bloodemergency.org` | `Donor@123456` |
 | Recipient | `recipient@bloodemergency.org` | `Recipient@123456` |
 
-They work only if your database has these accounts with these passwords. If yours differ, set the `DEMO_*` variables. They have not been verified on a deployed frontend.
+All three demo logins passed `check:demo-logins` on the [live site](https://blood-emergency-web.vercel.app) on 27 November 2026, including HTTP-only cookies and access to each role's workspace. On your own setup, they work only if your database has these accounts with these passwords. If yours differ, set the `DEMO_*` variables.
 
 With the app running, check all three. In PowerShell:
 
@@ -310,12 +317,21 @@ Use any future expiry date and any CVC. Stripe keys and the webhook are configur
 
 The frontend needs a host that runs Next.js server code, such as Vercel. A static export won't work.
 
+The live frontend runs on Vercel at [blood-emergency-web.vercel.app](https://blood-emergency-web.vercel.app).
+
 1. Deploy a compatible backend over HTTPS first.
-2. Set `API_BASE_URL` to the deployed API, ending in `/api/v1`.
-3. Set `APP_ORIGIN` to the exact HTTPS address of the frontend.
-4. Set the backend's `FRONTEND_URL` to the same address.
-5. Register the Stripe webhook on the backend in test mode.
+2. In the frontend project's environment variables, set:
+   ```env
+   APP_ORIGIN=https://blood-emergency-web.vercel.app
+   API_BASE_URL=https://blood-donation-one-ecru.vercel.app/api/v1
+   ```
+   `APP_ORIGIN` has no trailing slash.
+3. Set the backend's `FRONTEND_URL` to `https://blood-emergency-web.vercel.app`.
+4. Register the Stripe webhook on the backend in test mode.
+5. Redeploy after changing any environment variable.
 6. Check the demo logins, protected links and a test payment on the live site.
+
+**"Untrusted request origin" error:** `APP_ORIGIN` doesn't match the address in the browser. Use the production address; Vercel preview addresses are rejected.
 
 > **Before deploying the backend:** its `/auth/google-login` route accepts unverified tokens beginning with `demo_google_token_`, which allows signing in as any account by email. Remove that fallback or disable the route first.
 
@@ -325,7 +341,7 @@ The frontend needs a host that runs Next.js server code, such as Vercel. A stati
 
 - **No logout button yet.** Logout logic and its route exist, but nothing in the UI uses them. To switch accounts, use the demo login on `/login` or clear the site cookies.
 - **No Google sign-in** in the frontend.
-- **Payments:** a successful payment confirmed by the Stripe webhook and a real declined card have not yet been recorded as verified.
+- **Payments:** as of 27 November 2026, the live backend reports that the Stripe webhook is not configured. A successful payment confirmed by the webhook and a real declined card have not been recorded as verified.
 - **Intermittent test failure:** in some full test runs, page content didn't appear within 5 seconds after navigation. The affected tests passed when repeated alone. The cause is unknown.
 - **No final audit:** performance, accessibility and the complete cross-role workflow have not had a final review.
 
