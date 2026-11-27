@@ -6,6 +6,8 @@ export type ApiOptions = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
+  /** Extra request headers set by trusted adapters only (for example Idempotency-Key). */
+  headers?: Record<string, string>;
 };
 
 export function assertApiPath(path: string) {
@@ -31,6 +33,8 @@ export async function requestApi<T>(
   if (authorization) headers.set("Authorization", `Bearer ${authorization}`);
   if (options.body !== undefined)
     headers.set("Content-Type", "application/json");
+  for (const [name, value] of Object.entries(options.headers ?? {}))
+    headers.set(name, value);
   let response: Response;
   let payload: unknown;
   try {

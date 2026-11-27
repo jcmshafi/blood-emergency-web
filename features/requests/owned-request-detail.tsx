@@ -30,6 +30,7 @@ export function OwnedRequestDetail({ request, matching, context = recipientConte
       </div>
       <p className="mt-4 text-sm leading-6 text-muted-foreground">Contact information, coordinates, notes and donor assignments are visible only in authorised workspaces.</p>
       <Link href={`${context.base}/${request.id}/edit`} className={buttonVariants({ variant: "outline", className: "mt-4" })}>Edit request</Link>
+      {request.status !== "CANCELLED" && <Link href={`${context.base}/${request.id}/contribute`} className={buttonVariants({ variant: "outline", className: "mt-4 ml-3" })}>Contribute to transport</Link>}
     </header>
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <section aria-labelledby="request-information" className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">

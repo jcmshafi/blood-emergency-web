@@ -57,6 +57,10 @@ const sortRows = (rows, params, fields) => {
   const direction = params.get("sortOrder") === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => ((a[sortBy] < b[sortBy] ? -1 : a[sortBy] > b[sortBy] ? 1 : 0) * direction) || a.id.localeCompare(b.id));
 };
+// Stripe checkout fixture: attempts are idempotent per token + key like the real backend.
+const paymentCalls = [];
+const paymentAttempts = new Map();
+const resetPayments = () => { paymentCalls.length = 0; paymentAttempts.clear(); };
 let homeMode = "data";
 let authenticatedName = "Fixture";
 let authenticatedRole = "DONOR";
@@ -93,7 +97,7 @@ http
       if (body.status === "CANCELLED") edits["550e8400-e29b-41d4-a716-446655440000"] = { status: "OPEN", unitsFulfilled: 0 };
       return res.end(JSON.stringify({ success: true, message: "OK", data: { id, status: body.status, donor: { email: "never-expose" } } }));
     }
-    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; donorAssignments.length = 0; acceptCalls.length = 0; resetAdmin(); return res.end("{}"); }
+    if (req.url === "/__edit-reset") { for (const key of Object.keys(edits)) delete edits[key]; for (const key of Object.keys(profileEdits)) delete profileEdits[key]; for (const key of Object.keys(donorEdits)) delete donorEdits[key]; donorPatches.length = 0; donorAssignments.length = 0; acceptCalls.length = 0; resetPayments(); resetAdmin(); return res.end("{}"); }
     if (["PATCH", "DELETE"].includes(req.method) && /^\/api\/v1\/blood-requests\/[^/]+$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
       const body = text ? JSON.parse(text) : {}; calls.push({ path: req.url, method: req.method, body });
@@ -111,6 +115,7 @@ http
     if (req.url === "/__donor-patches") return res.end(JSON.stringify(donorPatches));
     if (req.url === "/__admin-queries") return res.end(JSON.stringify(adminQueries));
     if (req.url === "/__admin-moderations") return res.end(JSON.stringify(adminModerations));
+    if (req.url === "/__payments") return res.end(JSON.stringify(paymentCalls));
     if (req.url === "/__accepts") return res.end(JSON.stringify(acceptCalls));
     if (req.url === "/__history-queries") return res.end(JSON.stringify(historyQueries));
     if (req.url === "/__request-queries") return res.end(JSON.stringify(requestQueries));
@@ -334,6 +339,46 @@ http
         summary: empty ? { total: 0, open: 0, matched: 0, fulfilled: 0, cancelled: 0 }
           : { total: 12, open: 5, matched: 2, fulfilled: 3, cancelled: 2 },
       } }));
+    }
+    if (req.url?.startsWith("/__stripe/checkout")) {
+      res.setHeader("Content-Type", "text/html");
+      return res.end("<!doctype html><title>Stripe test checkout</title><h1>Stripe test checkout</h1>");
+    }
+    if (req.method === "POST" && req.url === "/api/v1/payments/stripe/checkout") {
+      let text = ""; for await (const chunk of req) text += chunk;
+      const body = text ? JSON.parse(text) : {};
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      const key = req.headers["idempotency-key"];
+      paymentCalls.push({ token, key, body });
+      const reject = (code, message, errors = []) => { res.statusCode = code; return res.end(JSON.stringify({ success: false, message, errors })); };
+      if (!["recipient-access", "admin-access"].includes(token)) return reject(403, "You do not have permission to access this resource");
+      if (typeof key !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(key)) return reject(400, "A valid Idempotency-Key header is required");
+      if (!/^\d{1,6}(\.\d{1,2})?$/.test(String(body.amount)) || Number(body.amount) < 10 || Number(body.amount) > 500000) {
+        return reject(400, "Validation Error", [{ field: "body.amount", message: "Amount must be a BDT value between 10.00 and 500,000.00" }]);
+      }
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const existing = paymentAttempts.get(`${token}:${key}`);
+      const summary = (status, n) => ({ id: `c50e8400-e29b-41d4-a716-${String(n).padStart(12, "0")}`, requestId: body.requestId, status, paymentMethod: "STRIPE", currency: "BDT", amount: Number(body.amount).toFixed(2), paymentId: `cs_test_FX${n}`, createdAt: "2026-11-26T00:00:00.000Z", payer: { email: "never-expose" } });
+      if (existing) {
+        if (existing.requestId !== body.requestId || existing.amount !== body.amount) return reject(422, "This Idempotency-Key was already used with a different request or amount");
+        res.statusCode = 200;
+        return res.end(JSON.stringify({ success: true, message: "Payment attempt already exists", data: existing.result }));
+      }
+      if (homeMode === "pay-unavailable") return reject(503, "Payments are temporarily unavailable");
+      if (homeMode === "pay-garbled") return res.end("not json");
+      const n = paymentAttempts.size + 1;
+      if (homeMode === "pay-fail") {
+        paymentAttempts.set(`${token}:${key}`, { requestId: body.requestId, amount: body.amount, result: { payment: summary("FAILED", n), checkoutUrl: null } });
+        return reject(502, "The payment gateway could not start checkout. Please try again.");
+      }
+      const result = homeMode === "pay-preparing"
+        ? { payment: summary("PENDING", n), checkoutUrl: null }
+        : homeMode.startsWith("pay-untrusted")
+          ? { payment: summary("PENDING", n), checkoutUrl: homeMode === "pay-untrusted-api" ? "http://127.0.0.1:13035/anything" : "https://checkout.stripe.com.evil.example.com/pay" }
+          : { payment: summary("PENDING", n), checkoutUrl: `http://localhost:13035/__stripe/checkout?session=cs_test_FX${n}` };
+      paymentAttempts.set(`${token}:${key}`, { requestId: body.requestId, amount: body.amount, result });
+      res.statusCode = 201;
+      return res.end(JSON.stringify({ success: true, message: "Stripe checkout started successfully", data: result }));
     }
     if (req.method === "POST" && /^\/api\/v1\/blood-requests\/[^/]+\/accept$/.test(req.url || "")) {
       let text = ""; for await (const chunk of req) text += chunk;
