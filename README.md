@@ -43,6 +43,7 @@ Open the [login page](https://blood-emergency-web.vercel.app/login) and use a on
 **Sign-in**
 - Registration for donors and recipients, and email/password login
 - One-click demo login for all three roles
+- A **Log out** button in every workspace, which clears the session cookies and returns to the login page
 - Session cookies that are HTTP-only, with automatic session refresh
 - Protected routes and role-based navigation
 
@@ -339,7 +340,6 @@ The live frontend runs on Vercel at [blood-emergency-web.vercel.app](https://blo
 
 ## Known limitations
 
-- **No logout button yet.** Logout logic and its route exist, but nothing in the UI uses them. To switch accounts, use the demo login on `/login` or clear the site cookies.
 - **No Google sign-in** in the frontend.
 - **Payments:** as of 27 November 2026, the live backend reports that the Stripe webhook is not configured. A successful payment confirmed by the webhook and a real declined card have not been recorded as verified.
 - **Intermittent test failure:** in some full test runs, page content didn't appear within 5 seconds after navigation. The affected tests passed when repeated alone. The cause is unknown.
